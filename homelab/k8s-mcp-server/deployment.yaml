@@ -24,7 +24,7 @@ spec:
           name: k8s-mcp-server-config
       containers:
       - name: server
-        image: ghcr.io/containers/kubernetes-mcp-server:latest@sha256:d76b448cd43e3c0271be641720f55f9836b9ddc816333c268dadb14c48fe62d4
+        image: ghcr.io/containers/kubernetes-mcp-server:latest@sha256:3dc1031e95f08760a038a6ad5c8c2ca061a04da841a62458c867423766cd6a58
         imagePullPolicy: IfNotPresent
         args:
         - --config
