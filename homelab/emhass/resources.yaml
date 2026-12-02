@@ -13,7 +13,7 @@ metadata:
 spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
-  # The bootstrap has no Home Assistant credentials, public route or device access.
+  # Ingress exceptions are limited to Traefik; device and Home Assistant access stay disabled.
   ingress: []
   egress: []
 ---
