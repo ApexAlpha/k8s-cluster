@@ -1,0 +1,131 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: emhass
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-bootstrap
+  namespace: emhass
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  # The bootstrap has no Home Assistant credentials, public route or device access.
+  ingress: []
+  egress: []
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: emhass-data
+  namespace: emhass
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=confirm
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: emhass
+  namespace: emhass
+spec:
+  type: ClusterIP
+  selector:
+    app: emhass
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: emhass
+  namespace: emhass
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: emhass
+  template:
+    metadata:
+      labels:
+        app: emhass
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: emhass
+          image: ghcr.io/davidusb-geek/emhass:v0.19.0@sha256:cf9ebe980ca2eb221b02f6250cb9556b4809cbae46de4a4d389f8f1f454f5637
+          ports:
+            - name: http
+              containerPort: 5000
+          env:
+            - name: TZ
+              value: Europe/Amsterdam
+            - name: OPENBLAS_NUM_THREADS
+              value: "1"
+            - name: OMP_NUM_THREADS
+              value: "1"
+            - name: GUNICORN_CMD_ARGS
+              value: --no-control-socket
+          securityContext:
+            # The upstream venv resolves its interpreter inside the image's root-owned /root.
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          # /healthz checks the age of an optimization, not whether the web service is up.
+          startupProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 30
+          volumeMounts:
+            - name: state
+              mountPath: /share
+              subPath: share
+            - name: state
+              mountPath: /data
+              subPath: data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: emhass-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi

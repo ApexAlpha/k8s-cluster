@@ -63,6 +63,7 @@ resources:
   - nextcloud/
   - frigate/application.yaml
   - home-assistant/application.yaml
+  - emhass/application.yaml
   - wyoming/application.yaml
   - homepage/application.yaml
   - hister/application.yaml
