@@ -83,7 +83,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: trawl
-          image: ghcr.io/germondai/trawl:latest@sha256:0d999d9685f46cbb2483da43d8468e3395bc044b64552cf199bce4dd70dc42d0
+          image: ghcr.io/germondai/trawl:latest@sha256:b052df764fddc3ad83df897a1d325343157669bc810fe58570f8f916a26f9937
           imagePullPolicy: IfNotPresent
           # Re-test the browser sandbox under the Kubernetes default syscall
           # filter now that the image runs as non-root.
