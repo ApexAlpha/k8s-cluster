@@ -8,7 +8,7 @@ spec:
     spec:
       initContainers:
         - name: fix-run-permissions
-          image: lscr.io/linuxserver/plex:latest@sha256:e9a7eb6f771e25099d09a6f8fbdbcc6fe0a1366287236685f3256c2e9304d73f
+          image: lscr.io/linuxserver/plex:latest@sha256:1e9b3d440cae2c514a0d59d75171d49596f2da40acb013a1dd364155b8060574
           command: ["/bin/sh", "-c", "chown 1000:1000 /run"]
           securityContext:
             runAsNonRoot: false
