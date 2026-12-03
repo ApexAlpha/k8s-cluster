@@ -5,3 +5,4 @@ resources:
   - resources.yaml
   - ingress.yaml
   - ha-credentials-sealed.yaml
+  - allow-to-home-assistant.yaml

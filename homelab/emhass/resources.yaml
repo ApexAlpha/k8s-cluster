@@ -13,7 +13,7 @@ metadata:
 spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
-  # Ingress exceptions are limited to Traefik; device and Home Assistant access stay disabled.
+  # Keep isolation in place; explicit ingress and egress exceptions are separate resources.
   ingress: []
   egress: []
 ---
