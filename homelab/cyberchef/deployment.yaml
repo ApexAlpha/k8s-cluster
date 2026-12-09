@@ -30,7 +30,7 @@ spec:
         - name: ghcr-pull-secret
       containers:
         - name: cyberchef
-          image: ghcr.io/gchq/cyberchef:latest@sha256:847b3a20804815014babe9cfa628a1fd1980d92f98240f48cfc6c8e2f5ff7a14
+          image: ghcr.io/gchq/cyberchef:latest@sha256:a9a35401a497fa2319d920e06b9e9bfeecb19b99fc9331ce21a5eefc61256c87
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
