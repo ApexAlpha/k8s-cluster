@@ -4,7 +4,9 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - storageclass.yaml
+  - pvc-longhorn.yaml
   - pvc.yaml
+  - longhorn-migration-jobs.yaml
   - nfs.yaml
   - configmap.yaml
   - deployment.yaml
