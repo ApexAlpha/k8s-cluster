@@ -339,7 +339,7 @@ Status as of **2026-12-11 (end of day)**. Commits are on `main` of this repo.
 
 | # | Item | Sev | Effort | Gate |
 |---|---|---|---|---|
-| 1 | Apply the default-deny NetworkPolicies (five waves, per the proposal) | P0 | 1 day | approval of the proposal |
+| 1 | Apply the default-deny NetworkPolicies — **deferred by owner**, to be done step by step (one namespace per change, reviewed before each wave) | P0 | 1 day | owner's pace |
 | 2 | Delete the 8 retired sealing keys (`xtwnb 9mjsk wvbjl xcd54 g8trz d4hrl 9fhnb 6s8s5`) | P0 | 5 min | ~2-week grace period on `4bjlx` |
 | 3 | Host firewall on all 3 nodes; remove/bind `ser2net`; close `rpcbind` | P1 | 2 h | before production |
 | 4 | Key-only SSH; rotate the automation password | P1 | 30 min | before production |
@@ -364,8 +364,11 @@ Status as of **2026-12-11 (end of day)**. Commits are on `main` of this repo.
 | 23 | Investigate the `ghcr-secret-propagation` ApplicationSet `ErrorOccurred` condition (message reads "all applications generated successfully") | P2 | 30 min | — |
 | 24 | Remove the monitoring stack (prerequisite for the request rebalance and for a 12 GB desktop VM) | P2 | 2 h | after the desktop conversion |
 
-**If only one weekend exists:** 1, 3, 5, 13, 14 — the "someone on the LAN can own this" and "everything is
-gone and the backups cannot be read" paths. Everything else is hardening, not survival.
+**If only one weekend exists:** 3, 5, 13, 14 — the "someone on the LAN can own this" and "everything is
+gone and the backups cannot be read" paths. Item 1 (netpol) is deliberately deferred and sequenced later;
+until it lands, item 3 (host firewall) is the compensating control for the same exposure — a pod that can
+reach the LAN or the internet is the risk, and the firewall removes the LAN and internet half of it even
+though pod-to-pod stays open. Everything else is hardening, not survival.
 
 ---
 
