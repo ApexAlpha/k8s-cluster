@@ -51,14 +51,6 @@ apply. Rules for execution:
 `blocky` is deliberately absent: its pods serve LAN DNS on `ETP: Local`, so policy ingress from
 `192.168.1.0/24` on port 53 is the only rule it needs — add it whenever DNS is next touched.
 
-## 8. Progress log
-
-| Date | Namespace | Result / notes |
-|---|---|---|
-| — | — | not started (deferred) |
-
----
-
 ## 1. What NetworkPolicy can and cannot do here
 
 **Can:** isolate pod-to-pod traffic inside the cluster, in both directions, per namespace and per pod.
@@ -315,3 +307,13 @@ restores the previous behaviour in seconds. Since it is GitOps, revert the commi
 Wave 1–2: ~3 h (mostly writing 60-ish repetitive objects — generate them from a template with a script
 rather than by hand). Wave 3: ~1 h. Wave 4: ~1 h. Wave 5: ~2 h with careful testing.
 Total ≈ 1 working day, plus a week of observation.
+
+---
+
+## 8. Progress log
+
+| Date | Namespace | Result / notes |
+|---|---|---|
+| — | — | not started (deferred) |
+
+---
