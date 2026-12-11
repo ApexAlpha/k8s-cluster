@@ -1,10 +1,61 @@
 # Proposal — default-deny NetworkPolicies (not applied)
 
-**Status:** proposal only. Nothing in this document has been applied to the cluster.
+**Status: DEFERRED by owner (2026-12-11).** Nothing in this document has been applied. It is to be
+delivered one namespace at a time — see §0 before starting.
 **Date:** 2026-12-11 · **Scope:** every namespace with workloads, ingress and egress.
 **Driver:** [`SECURITY-REVIEW-2026-12-11.md`](../SECURITY-REVIEW-2026-12-11.md) P0-3 — all current
 policies are `Ingress`-only, 15 namespaces have none at all, and any compromised pod can reach the API
 server, Postgres, Garage, etcd, the LAN and the internet.
+
+---
+
+## 0. Delivery model (owner's constraint, added 2026-12-11)
+
+The blast radius of a wrong policy is "an app silently loses the network", so this is **not** a big-bang
+apply. Rules for execution:
+
+1. **One namespace per commit and per ArgoCD sync.** Never a wave at once, even though §5 groups them.
+2. **Canary first: `it-tools`.** Nothing depends on it, it is TLS+SSO behind Traefik, and a failure is
+   visible as one broken page. Do not proceed until it has run clean for a day.
+3. **Observe 24 h between namespaces** for anything with a Job, a cron, or a backup path (media stack,
+   cnpg, velero, cluster-backup) — those fail silently on a schedule, not on a page load.
+4. **Per-namespace pre-flight** (fill in before writing the YAML):
+   - list the pods and their probe ports: `kubectl -n <ns> get pods -o json | jq '.items[].spec.containers[].{name,livenessProbe,readinessProbe}'`
+   - any `hostNetwork: true` pod? NetworkPolicy does not apply — say so in the commit and rely on the host
+     firewall instead
+   - which peers does it actually talk to? Derive from the existing network flows / app config, not from
+     guesses; the `database` namespace's existing policies are the ground truth for PG clients
+   - which ports must be reachable *from the node* (kubelet probes) — see §6 gotcha 1
+5. **Rollback is one command**, so write it in the commit message:
+   `kubectl delete netpol default-deny -n <ns>` (then revert the commit; Argo prunes the rest).
+6. **Log each namespace** as done in this file (§8 below) with the date and what broke, so the next session
+   does not re-derive it.
+
+### Order of namespaces (revised for step-by-step delivery)
+
+| Step | Namespace | Why this position |
+|---|---|---|
+| 1 | `it-tools` | canary: leaf UI, no peers, no jobs |
+| 2 | `cyberchef`, `bentopdf`, `homepage`, `juleshuls` | same shape as the canary |
+| 3 | `hermes`, `mcp`, `radar`, `hister`, `shelfmark` | add a PG dependency (egress rule) |
+| 4 | `emhass`, `lea-louke`, `trawl`, `openclaw` | already have partial egress rules — reconcile, don't duplicate |
+| 5 | `immich`, `audiobookshelf`, `paperless`, `searxng`, `vaultwarden`, `profilarr` | real user traffic, own auth |
+| 6 | `media` | wide: 8 apps, hostPorts, 16 pods on the default SA |
+| 7 | `frigate`, `wyoming`, `home-assistant` | cameras/mDNS; HA is hostNetwork, so partial only |
+| 8 | `nextcloud`, `collabora` | WOPI callback between two namespaces — test an actual document edit |
+| 9 | `authentik` | identity: a mistake locks you out of every SSO app |
+| 10 | `database`, `garage`, `cluster-backup` | data plane; wait for a successful backup cycle after each |
+| 11 | `argocd`, `cert-manager`, `cnpg-system`, `velero`, `system-upgrade` | controllers; breakage shows up as staleness |
+| 12 | `kube-system`, `longhorn-system`, `metallb-system` | last, highest risk, most bespoke |
+
+`blocky` is deliberately absent: its pods serve LAN DNS on `ETP: Local`, so policy ingress from
+`192.168.1.0/24` on port 53 is the only rule it needs — add it whenever DNS is next touched.
+
+## 8. Progress log
+
+| Date | Namespace | Result / notes |
+|---|---|---|
+| — | — | not started (deferred) |
 
 ---
 

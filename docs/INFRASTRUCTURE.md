@@ -170,6 +170,12 @@ Detailed plans: `~/.hermes/plans/2026-12-11_*` on the Hermes host.
 3. Move Frigate to the new NUC (QuickSync), freeing the old NUC.
 
 ### 7.2 DNS + ingress hardening (no hardware needed)
+
+> **NetworkPolicy default-deny is deferred (2026-12-11).** It will be delivered one namespace at a time,
+> canary `it-tools` first, per `docs/plans/2026-12-11-netpol-default-deny-proposal.md` §0. Until then the
+> **host firewall (§7.2 item below / backlog item 3) is the compensating control**: it removes the LAN and
+> internet paths for a compromised pod, while pod-to-pod traffic stays open.
+
 - Blocky: **remove `nodeSelector`**, run 3 replicas with **required** `podAntiAffinity` on hostname; DHCP advertises all LB IPs; consider running Blocky outside k8s (one per NUC as a system service) if DNS must survive the cluster being fully down.
 - Traefik: **required** anti-affinity, **PDB `minAvailable: 2`**, then 3 replicas.
 - Verify: kill one node, confirm `ha.k8s.hu.ls`, an OIDC login and `dig @<each LB IP>` still answer.
@@ -192,6 +198,22 @@ Keep the GPU **on the host**, no passthrough. Facts to plan against (ROCm 7.x, v
 - vLLM: gfx1201 is in the ROCm device map; expect "partially supported" edges. Ollama supports the 9070 series on Linux with ROCm v7.
 - Practical: run inference **on the desktop host** (systemd unit or Docker with `/dev/kfd` + `/dev/dri`), and let the cluster reach it over HTTP/MCP. Serving it *inside* k8s would put LLM workloads on a node that reboots for gaming, and the GPU is on the host anyway.
 - Beware `LD_LIBRARY_PATH`/ROCm library discovery: llama.cpp silently falls back to CPU if `libamdhip64` isn't found — always verify with `--list-devices`.
+
+### 7.5b Secrets sealing — decided 2026-12-11
+
+Sealed Secrets **auto-rotates its keypair every 30 days** and keeps every old key, so any escrow export
+silently goes stale for anything sealed afterwards. Decision: **rotation is off** (`keyrenewperiod: "0"`),
+all 64 live SealedSecrets are sealed with the single key `sealed-secrets-key4bjlx`
+(cert sha256 `2F:A8:E0:8E:…:12:5A:8D`, valid to 2036-11-29), and that key's cert+private key live in the
+password manager.
+
+- Escrowed copy is the **only** thing that recovers app credentials on a rebuild: restore the key Secret
+  into `kube-system` *before* the controller starts, or it generates a fresh key.
+- New secrets must be sealed against that cert: `kubeseal --cert sealing-key.crt` (works offline too).
+- Progressive plans: re-seal procedure and pitfalls in the `k8s-security-hardening` skill,
+  `references/sealed-secrets-keys.md`.
+- DIY, still open: delete the 8 retired key secrets (backlog item 2) and paste the restore commands into
+  §4 of this file (backlog item 15).
 
 ### 7.6 Cleanup pass
 Monitoring stack removal (loki 95 GB, Prometheus, Grafana, Alertmanager, promtail/canaries ≈ 3.4 GB
