@@ -121,7 +121,7 @@ spec:
   tls:
     - hosts:
         - bazarr.k8s.hu.ls
-      secretName: wildca...-tls
+      secretName: wildcard-k8s-hu-ls-tls
   rules:
     - host: bazarr.k8s.hu.ls
       http:

@@ -130,7 +130,7 @@ spec:
   tls:
     - hosts:
         - sonarr.k8s.hu.ls
-      secretName: wildca...-tls
+      secretName: wildcard-k8s-hu-ls-tls
   rules:
     - host: sonarr.k8s.hu.ls
       http:
@@ -157,7 +157,7 @@ spec:
   tls:
     - hosts:
         - sonarr.k8s.hu.ls
-      secretName: wildca...-tls
+      secretName: wildcard-k8s-hu-ls-tls
   rules:
     - host: sonarr.k8s.hu.ls
       http:

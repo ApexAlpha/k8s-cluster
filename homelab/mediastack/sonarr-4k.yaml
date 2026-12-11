@@ -146,4 +146,4 @@ spec:
         - name: sonarr-4k
           port: 80
   tls:
-    secretName: wildca...-tls
+    secretName: wildcard-k8s-hu-ls-tls

@@ -116,7 +116,7 @@ spec:
   tls:
     - hosts:
         - qbittorrent.k8s.hu.ls
-      secretName: wildca...-tls
+      secretName: wildcard-k8s-hu-ls-tls
   rules:
     - host: qbittorrent.k8s.hu.ls
       http:
