@@ -1,21 +1,4 @@
 ---
-# ML model cache: CLIP, facial recognition models etc.
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: immich-ml-cache-local
-  namespace: immich
-  annotations:
-    argocd.argoproj.io/sync-options: SkipHealthCheck=true
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: local-path
-  resources:
-    requests:
-      storage: 10Gi
-
----
 # Longhorn migration target; populated before the workload is cut over.
 apiVersion: v1
 kind: PersistentVolumeClaim

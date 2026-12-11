@@ -7,7 +7,6 @@ resources:
   - hister-db-sealed.yaml
   - db-role.yaml
   - database.yaml
-  - pvc.yaml
   - deployment.yaml
   - service.yaml
   - ingressroute.yaml

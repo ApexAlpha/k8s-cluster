@@ -1,19 +1,4 @@
 ---
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: qbittorrent-config-local
-  namespace: media
-  annotations:
-    argocd.argoproj.io/sync-options: SkipHealthCheck=true,Prune=false,Delete=false
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: local-path
-  resources:
-    requests:
-      storage: 1Gi
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -131,7 +116,7 @@ spec:
   tls:
     - hosts:
         - qbittorrent.k8s.hu.ls
-      secretName: wildcard-k8s-hu-ls-tls
+      secretName: wildca...-tls
   rules:
     - host: qbittorrent.k8s.hu.ls
       http:

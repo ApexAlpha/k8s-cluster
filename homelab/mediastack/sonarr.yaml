@@ -1,19 +1,4 @@
 ---
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: sonarr-config-local
-  namespace: media
-  annotations:
-    argocd.argoproj.io/sync-options: SkipHealthCheck=true,Prune=false,Delete=false
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: local-path
-  resources:
-    requests:
-      storage: 2Gi
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -145,7 +130,7 @@ spec:
   tls:
     - hosts:
         - sonarr.k8s.hu.ls
-      secretName: wildcard-k8s-hu-ls-tls
+      secretName: wildca...-tls
   rules:
     - host: sonarr.k8s.hu.ls
       http:
@@ -172,7 +157,7 @@ spec:
   tls:
     - hosts:
         - sonarr.k8s.hu.ls
-      secretName: wildcard-k8s-hu-ls-tls
+      secretName: wildca...-tls
   rules:
     - host: sonarr.k8s.hu.ls
       http:
