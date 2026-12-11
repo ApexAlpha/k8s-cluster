@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: lh-copy-audiobookshelf
-  namespace: media
+  namespace: audiobookshelf
   annotations:
     argocd.argoproj.io/sync-wave: '999'
 spec:
