@@ -84,30 +84,32 @@ in two ways:
 
 ### 2.1 P0 — fix before anything else
 
-**P0-1 · Longhorn UI is on the internet-facing ingress with no authentication.**
-`https://longhorn.k8s.hu.ls` returns **HTTP 200** without credentials. Cause: the Helm-chart ingress in
-`homelab/longhorn/application.yaml` has a typo in the middleware annotation —
+**P0-1 · Longhorn UI is on the internet-facing ingress with no authentication.** ✅ **FIXED 2026-12-11** (`ca939fd`)
+`https://longhorn.k8s.hu.ls` returned **HTTP 200** without credentials. Cause: the Helm-chart ingress in
+`homelab/longhorn/application.yaml` had a typo in the middleware annotation —
+`traefik.ingress.kubernetes.io.router.middlewares` (dot) instead of
+`traefik.ingress.kubernetes.io/router.middlewares` (slash). Traefik silently ignores unknown annotations, so
+the app *looked* protected in Git and in review. Fixed in `ca939fd`; the live Ingress now carries the valid
+key and `https://longhorn.k8s.hu.ls/` answers `302` to `auth.k8s.hu.ls`. **Still to do (P2):** a lint check
+so a typo'd annotation can never silently pass again — assert the expected HTTP status in a smoke test.
 
-```yaml
-traefik.ingress.kubernetes.io.router.middlewares: authentik-authentik@kubernetescrd   # ignored
-# should be
-traefik.ingress.kubernetes.io/router.middlewares: authentik-authentik@kubernetescrd
-```
+**P0-2 · Sealed-secrets master key: the one export on disk is stale and partial.**
+Sealed Secrets has **no passphrase** — sealing is RSA; `kubeseal` encrypts with the active public key and the
+controller decrypts with the private key held in `kube-system` as `sealedsecrets.bitnami.com/sealed-secrets-key`
+Secrets (10 present, rotated monthly; active since 2026-12-02). A password or password-manager entry only
+helps if it contains that PEM.
 
-Traefik silently ignores unknown annotations, so the app *looks* protected in Git and in review. The
-Longhorn UI can delete volumes, trigger support bundles, and read all volume metadata — this is close to
-cluster-admin for storage. **Fix:** correct the key (all 30 other ingresses use the valid form), verify
-`302 → auth.k8s.hu.ls`, and add a check so a typo'd annotation can never silently pass again:
-`kubectl get ingress -A -o json | jq` for annotation keys not starting with a known prefix, or assert on
-HTTP status in a smoke test.
+Audit finding: `/home/jules/sealed_secret.yaml` on `k3s-home` **is** a real private-key export — but it holds
+exactly **one** key, `sealed-secrets-keyxtwnb` created **2026-04-06**, which is *not* the active key. Anything
+sealed since the first rotation (i.e. almost every manifest in the repo today) cannot be decrypted with it.
+The file is also `-rw-rw-r--` in a home directory, so any local user can read cluster-wide secret material.
+`/root/backup-secret-sealed.yaml` is a *sealed* object, i.e. useless for recovery by definition, and
+`/home/jules/secrets-backup.yaml` is an empty list.
 
-**P0-2 · Sealed-secrets master key is not escrowed.**
-Ten `sealed-secrets-key*` secrets exist in `kube-system` (rotated monthly, last 2026-12-02). They are not
-in Git (correct) and not backed up anywhere (incorrect). If the cluster or that namespace is lost, **every
-sealed secret in the repo becomes undecryptable** and every app credential has to be reissued — including
-the CNPG superuser, Authentik, ArgoCD and the registry PATs. **Fix:** export the sealing keys once, store
-two offline copies (password-manager entry + an encrypted USB in a drawer), and record the procedure in
-`INFRASTRUCTURE.md`. Do not put them in Git and do not put them in the same S3 bucket as the backups.
+**Fix:** export **all** key Secrets once, verify by re-sealing and unsealing a throwaway secret with each,
+then store an encrypted copy in the password manager and one offline (USB) — and `chmod 600` or delete the
+home-directory copy. Record the procedure in `INFRASTRUCTURE.md`. Do not put keys in Git, and do not put them
+in the same S3 bucket as the backups.
 
 **P0-3 · Zero egress policy and 15 namespaces with no policy at all.**
 Every NetworkPolicy in the cluster is **ingress-only** (`policyTypes: [Ingress]`), except two token egress
@@ -322,9 +324,9 @@ external S3 (offsite, versioned, object-lock on the immutable bucket)
 
 | # | Item | Sev | Effort | Gate |
 |---|---|---|---|---|
-| 1 | Fix Longhorn ingress annotation typo; verify 302 | P0 | 15 min | now |
-| 2 | Escrow sealed-secrets keys (manager + offline copy) | P0 | 30 min | now |
-| 3 | Default-deny netpols (`argocd`, `kube-system`, app ns) + DNS/ingress allows | P0 | 3–4 h | now |
+| 1 | ~~Fix Longhorn ingress annotation typo~~ ✅ done `ca939fd`, 302 verified | P0 | 15 min | done |
+| 2 | Escrow sealed-secrets keys — **re-export all 10**, current export is stale (see P0-2) | P0 | 30 min | now |
+| 3 | Default-deny netpols — **proposal written**, `docs/plans/2026-12-11-netpol-default-deny-proposal.md` | P0 | 1 day | after approval |
 | 4 | Host firewall on 3 nodes; bind/kill `ser2net`; close 111 | P1 | 2 h | before production |
 | 5 | Key-only SSH; rotate the automation password | P1 | 30 min | before production |
 | 6 | ArgoCD behind Authentik OIDC + 2 replicas + netpol | P1 | 2 h | before production |
