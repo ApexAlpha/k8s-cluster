@@ -46,7 +46,6 @@ resources:
   - monitoring/application.yaml
 
   # Security - Wave 21
-  - neuvector/
 
   # Apps - Wave 20+ (after storage)
   - vaultwarden/application.yaml
@@ -55,7 +54,6 @@ resources:
   - unifi/application.yaml
   - unifi-os/application.yaml
   - immich/application.yaml
-  - retained-storage/stirling-pdf/
   - it-tools/application.yaml
   - cyberchef/application.yaml
   - searxng/application.yaml
@@ -68,8 +66,6 @@ resources:
   - homepage/application.yaml
   - hister/application.yaml
   - hermes/application.yaml
-  # Retired QGIS: preserve files only; no running application
-  - retained-storage/qgis/
   - lea-louke/application.yaml
 
   # Backup - Wave 25 (after storage)
