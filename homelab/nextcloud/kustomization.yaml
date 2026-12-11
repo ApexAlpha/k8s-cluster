@@ -5,6 +5,7 @@ resources:
   - pvc.yaml
   - application.yaml
   - nextcloud-credentials-sealed.yaml
+  - nextcloud-oidc-sealed.yaml
   - nextcloud-db-credentials-sealed.yaml
 patches:
   # Add liveness + readiness probes to the FPM main container and cron sidecar.
