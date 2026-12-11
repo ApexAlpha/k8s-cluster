@@ -8,7 +8,7 @@ metadata:
   labels:
     app: audiobookshelf
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app: audiobookshelf
@@ -96,7 +96,7 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: audiobookshelf-data-local
+            claimName: audiobookshelf-data-longhorn
         - name: audiobooks
           persistentVolumeClaim:
             claimName: audiobookshelf-audiobooks

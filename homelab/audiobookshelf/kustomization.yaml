@@ -6,7 +6,6 @@ resources:
   - storageclass.yaml
   - pvc-longhorn.yaml
   - pvc.yaml
-  - longhorn-migration-jobs.yaml
   - nfs.yaml
   - deployment.yaml
   - service.yaml
