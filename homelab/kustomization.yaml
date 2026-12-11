@@ -45,8 +45,6 @@ resources:
   # Monitoring - Wave 20 (after storage)
   - monitoring/application.yaml
 
-  # Security - Wave 21
-
   # Apps - Wave 20+ (after storage)
   - vaultwarden/application.yaml
   - mediastack/application.yaml
