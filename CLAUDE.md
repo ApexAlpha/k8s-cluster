@@ -84,6 +84,8 @@ Top three right now: `kube-prometheus-stack` cannot `helm template` (monitoring 
 failed Velero backup from 2026-12-04 keeps the app `Degraded`, and Traefik's pod anti-affinity is only
 *preferred*.
 
+Full security & capacity audit: [docs/SECURITY-REVIEW-2026-12-11.md](docs/SECURITY-REVIEW-2026-12-11.md) — P0s: unauthenticated Longhorn UI, un-escrowed sealed-secrets key, no default-deny or egress policies.
+
 ## Commands
 
 ```bash

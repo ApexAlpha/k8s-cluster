@@ -1,6 +1,6 @@
 # Homelab infrastructure — reference and roadmap
 
-**Last verified:** 2026-12-11 · **Cluster:** k3s v1.37.3-rc1+k3s1 · **GitOps:** this repo (`homelab/`)
+**Last verified:** 2026-12-11 · **Security/capacity audit:** [SECURITY-REVIEW-2026-12-11.md](SECURITY-REVIEW-2026-12-11.md) · **Cluster:** k3s v1.37.3-rc1+k3s1 · **GitOps:** this repo (`homelab/`)
 **Read this before** planning a node swap, a storage change, or anything described as "into production".
 
 ---
