@@ -2,23 +2,34 @@
 
 GitOps-managed Kubernetes homelab cluster using ArgoCD.
 
+**Deep reference:** [`docs/INFRASTRUCTURE.md`](docs/INFRASTRUCTURE.md) — topology, storage decision log,
+failure-domain analysis, known debt, and the roadmap to "production". Read it before planning structural
+changes; this file is only the orientation summary.
+
 ## Infrastructure
 
 **Domain:** `*.k8s.hu.ls`
 
-**Nodes (flat LAN, both on home network):**
-- `k3s-home` — Proxmox VM (192.168.1.228), colocated with bulk storage NAS and gaming Windows VM
-- `k3s-nuc` — Intel NUC (192.168.1.230), runs Plex (Intel QuickSync)
+**Nodes (flat LAN, all control-plane + etcd + worker):**
+- `k3s-home` — KVM VM on the Proxmox host (192.168.1.228), 16 GB
+- `k3s-home-2` — KVM VM on the *same* Proxmox host (192.168.1.203), 16 GB
+- `k3s-nuc` — bare-metal NUC (192.168.1.230), 16 GB, Intel QuickSync
+
+⚠️ `k3s-home` and `k3s-home-2` share one physical host: losing the Proxmox box loses etcd quorum.
+Planned fix: one node per physical host (desktop VM + 2 NUCs), see the roadmap.
 
 ## Architecture
 
-- **GitOps:** ArgoCD with automated sync (prune + selfHeal)
-- **Ingress:** Traefik exposed via WireGuard tunnel
-- **Storage:** Garage (S3-compatible object storage for backups) plus local-path PVCs for application data
-- **Database:** CloudNativePG shared PostgreSQL cluster (2 instances, spread across nodes)
-- **Secrets:** Kept out of git (`*secret*.yaml` in .gitignore), sealed with kubeseal
-- **DNS:** Blocky — two instances, one per node, each with dedicated MetalLB IP (.253 NUC, .254 home)
-- **Auth:** Authentik (forwardAuth middleware for all apps via Traefik)
+- **GitOps:** ArgoCD, automated sync with `prune: true` + `selfHeal: true` on every app
+- **Ingress:** Traefik, LoadBalancer `192.168.1.245`, `externalTrafficPolicy: Local`, 2 replicas
+- **Storage:** **Longhorn** is the default StorageClass (2 replicas). `local-path` is now only used by
+  `database/postgres-shared-{1,2,3}` (by design), monitoring's loki, and a handful of node-bound configs.
+  Bulk data lives on NFS static PVs exported from `192.168.1.192` (`/mnt/HDD_ZFS/nas_backup/…`).
+- **Database:** CloudNativePG `postgres-shared`, **3 instances** (one per node), `local-path` storage
+- **Secrets:** SealedSecrets only (`kubeseal`); nothing secret in plain YAML
+- **DNS:** Blocky — two pinned Deployments, `.254` on `k3s-home`, `.253` on `k3s-nuc`
+- **Auth:** Authentik (OIDC + forwardAuth middleware via Traefik). Exceptions: ArgoCD, UniFi,
+  Vaultwarden, Home Assistant, Plex, Collabora (WOPI/WS)
 
 ## Directory Structure
 
@@ -26,25 +37,28 @@ GitOps-managed Kubernetes homelab cluster using ArgoCD.
 /bootstrap/       # ArgoCD bootstrap (argo-app.yaml, root-app.yaml)
 /homelab/{app}/   # Application manifests (one dir per app)
 /argocd-install/  # ArgoCD installation manifests
+/docs/            # INFRASTRUCTURE.md (reference), plans/
 ```
 
 ## Sync Wave Order
 
-5: Operators (CNPG, Kured) → 10: Databases → 14-18: Storage (Garage) → 20+: Apps → 30: Homepage
+5: Operators (CNPG) → 10: Databases → 14-18: Storage (Garage/Traefik) → 20+: Apps → 25: Backups → 26: Upgrades
 
 ## Key Applications
 
-- **Media:** Immich, Mediastack (Plex/Sonarr/Radarr/etc)
-- **Documents:** Paperless-NGX, Stirling-PDF
-- **Utilities:** Vaultwarden, Nextcloud, IT-Tools, CyberChef
-- **Infrastructure:** Traefik, CoreDNS, Blocky, Unifi, Kured
-- **Monitoring:** kube-prometheus-stack, Loki, Promtail, Grafana
+- **Media:** Immich, Mediastack (Plex/Sonarr/Radarr/Prowlarr/qBittorrent/Transmission/Bazarr/Profilarr-v2)
+- **Home:** Home Assistant, Wyoming (piper/whisper), Frigate, EMHASS
+- **Documents:** Paperless-NGX, Nextcloud, Collabora
+- **Utilities:** Vaultwarden, IT-Tools, CyberChef, SearXNG, Stirling-PDF (retired), Shelfmark, Hister
+- **Infrastructure:** Traefik, CoreDNS, Blocky, MetalLB, Longhorn, Velero, system-upgrade-controller
+- **Monitoring:** kube-prometheus-stack, Loki, Promtail, Grafana — **slated for removal**
 
 ## MetalLB
 
 Pool: `192.168.1.245-192.168.1.254`
-- `.254` — blocky-home (k3s-home)
+- `.245` — Traefik
 - `.253` — blocky-nuc (k3s-nuc)
+- `.254` — blocky-home (k3s-home)
 
 ## Garage (S3)
 
@@ -52,17 +66,23 @@ Pool: `192.168.1.245-192.168.1.254`
 - S3 API external: `https://s3.k8s.hu.ls`
 - Admin UI: `https://garage.k8s.hu.ls`
 - Barman backups bucket: `s3://postgres-backups/`
+- Pinned to `k3s-nuc`; **metadata on local NVMe** (`/mnt/nvme/garage-meta`), **data on NFS**
 
 ## Backups
 
-- **Barman:** nightly at 2 AM to Garage (`s3://postgres-backups/`), 7-day retention
-- **rclone:** nightly at 4 AM, syncs all Garage buckets to parents' NAS at `86.82.52.4:22022` (root@) via SFTP. CronJob in `cluster-backup` namespace. NAS path: `/i-data/71a461ba/nfs/NFS_NAS/backup_k3s_cluster_garage`. NAS runs OpenSSH 6.7.
+- **Barman:** 02:00 to Garage (`s3://postgres-backups/`), WAL archiving continuous
+- **Velero:** 23:00 daily, kopia fs-backup, TTL 72h, BSL `default` → Garage; excludes
+  `kube-system kube-public kube-node-lease velero garage database`
+- **rclone:** 04:00, Garage → parents' NAS (`86.82.52.4:22022`, root@) via SFTP, CronJob in
+  `cluster-backup`. NAS path `/i-data/71a461ba/nfs/NFS_NAS/backup_k3s_cluster_garage`
+- **Hetzner:** rclone-crypt, 60 days + monthly keeps
 
-## Known Issues / In Progress
+## Known Issues
 
-- **k3s embedded registry mirror (Spegel):** `embedded-registry: true` set in `/etc/rancher/k3s/config.yaml` on k3s-home, but k3s-nuc agent crashes on restart when this is added to its config. `journalctl -u k3s-agent` hangs. Needs investigation tomorrow. Goal: fix recurring ImagePullBackOff caused by kubelet doing manifest HEAD checks against registries even when image is cached.
-- **Authentik DB lock:** Fixed by adding `conn_max_age: 0` to PostgreSQL config to prevent zombie connections holding advisory locks. Monitor reliability.
-- **Plex port 32400:** Added `hostPort: 32400` to expose directly on k3s-nuc's LAN IP (192.168.1.230). Verify it works.
+See [`docs/INFRASTRUCTURE.md` §6](docs/INFRASTRUCTURE.md) — kept there so it doesn't rot in two places.
+Top three right now: `kube-prometheus-stack` cannot `helm template` (monitoring is being retired), one
+failed Velero backup from 2026-12-04 keeps the app `Degraded`, and Traefik's pod anti-affinity is only
+*preferred*.
 
 ## Commands
 
@@ -70,17 +90,17 @@ Pool: `192.168.1.245-192.168.1.254`
 # Apply ArgoCD bootstrap
 kubectl apply -f bootstrap/
 
-# Check app sync status
-argocd app list
+# App sync status
+kubectl -n argocd get applications -o wide
 
-# Check Barman backup status
+# CNPG status / backup
 kubectl cnpg status postgres-shared -n database
+kubectl -n database get backups.postgresql.cnpg.io -o wide
 
-# Kill stale Authentik DB connections (if lock issue recurs)
-kubectl exec -n database postgres-shared-1 -- psql -U postgres -c \
-  "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='authentik' AND pid <> pg_backend_pid();"
+# Longhorn volumes + replica health
+kubectl -n longhorn-system get volumes.longhorn.io -o custom-columns='NAME:.metadata.name,REPS:.spec.numberOfReplicas,ROBUST:.status.robustness,STATE:.status.state'
 
-# Trigger manual backup sync test
+# Trigger a manual garage→NAS sync test
 kubectl create job -n cluster-backup --from=cronjob/garage-to-nas test-backup
 kubectl logs -n cluster-backup -l job-name=test-backup -f
 ```
@@ -89,6 +109,8 @@ kubectl logs -n cluster-backup -l job-name=test-backup -f
 
 - Renovate handles dependency updates (weekends, automerge for homelab apps)
 - Docker images pinned by digest for reproducibility
-- Database credentials require manual secret creation
-- kubeseal command: `kubeseal --kubeconfig /etc/rancher/k3s/k3s.yaml --format yaml`
-- ArgoCD OCI Helm charts from ghcr.io require credentials — credential templates don't work reliably, use `kubectl create secret` with `argocd.argoproj.io/secret-type=repository`
+- `kubeseal` needs the control-plane kubeconfig: `kubeseal --kubeconfig /etc/rancher/k3s/k3s.yaml --format yaml`
+- ArgoCD OCI Helm charts from ghcr.io need a `kubectl create secret` with
+  `argocd.argoproj.io/secret-type=repository` — credential templates don't work reliably
+- k3s upgrades: `system-upgrade-controller` plans, nightly window (kured removed)
+- Migrating a volume to Longhorn: `k8s-mcp` skill → `references/longhorn-pvc-migration.md`
