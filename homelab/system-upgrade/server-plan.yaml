@@ -20,7 +20,7 @@ spec:
   # ArgoCD applies; controller moves nodes inside the nightly window.
   channel: https://update.k3s.io/v1-release/channels/stable
   upgrade:
-    image: rancher/k3s-upgrade@sha256:bacf86fdc3449d96afacc27d93fcacc08f68d0450b0cbdc9bc65bdaa70109bc2
+    image: rancher/k3s-upgrade@sha256:e8c906d70d9b6a6cca440e939806daad76f5ff7324fd9615592372a6c5e65645
   # 02:00-03:00 Amsterdam local time, after 01:00-02:00 local backups.
   # Cordon only: no drain; existing pods can still see a short interruption.
   window:
