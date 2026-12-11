@@ -16,6 +16,7 @@ spec:
     helm:
       valuesObject:
         fullnameOverride: sealed-secrets-controller
+        keyrenewperiod: "0"
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system
