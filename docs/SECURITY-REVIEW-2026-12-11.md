@@ -320,34 +320,52 @@ external S3 (offsite, versioned, object-lock on the immutable bucket)
 
 ---
 
-## Part 4 — Prioritised remediation backlog
+## Part 4 — Remediation backlog
+
+Status as of **2026-12-11 (end of day)**. Commits are on `main` of this repo.
+
+### Done
+
+| Item | Evidence |
+|---|---|
+| **P0-1** Longhorn UI served unauthenticated | `ca939fd` — annotation key corrected to `traefik.ingress.kubernetes.io/router.middlewares`; verified externally: `302 → auth.k8s.hu.ls` |
+| **P0-2** Sealed-secrets not recoverable | Rotation disabled (`keyrenewperiod: "0"`, `9ab2fdf`). Every SealedSecret — 41 repo manifests plus 3 that existed only live — re-sealed onto `sealed-secrets-key4bjlx` (`fd94f0e`, `e5cf25a`, `459833a`). Live sweep: **64/64 unseal with that single key**; cluster-wide Secret-data fingerprint unchanged, so nothing restarted. Key exported (cert + private key) and stored in the password manager. |
+| SealedSecrets stored as JSON inside `.yaml` files | 2 manifests normalised to YAML (`459833a`) |
+| `nextcloud-oidc` existed only in the cluster | manifest added to Git + kustomization (`459833a`); now Argo-managed |
+| **P0-3** NetworkPolicy design | `docs/plans/2026-12-11-netpol-default-deny-proposal.md` — written, **not applied** |
+| ArgoCD change lag explained | no webhook + `timeout.reconciliation` unset (180 s) means `Sync` before the poll re-applies the *old* revision; a hard refresh is what moves `.status.sync.revision` |
+
+### Open
 
 | # | Item | Sev | Effort | Gate |
 |---|---|---|---|---|
-| 1 | ~~Fix Longhorn ingress annotation typo~~ ✅ done `ca939fd`, 302 verified | P0 | 15 min | done |
-| 2 | Escrow sealed-secrets keys — **re-export all 10**, current export is stale (see P0-2) | P0 | 30 min | now |
-| 3 | Default-deny netpols — **proposal written**, `docs/plans/2026-12-11-netpol-default-deny-proposal.md` | P0 | 1 day | after approval |
-| 4 | Host firewall on 3 nodes; bind/kill `ser2net`; close 111 | P1 | 2 h | before production |
-| 5 | Key-only SSH; rotate the automation password | P1 | 30 min | before production |
-| 6 | ArgoCD behind Authentik OIDC + 2 replicas + netpol | P1 | 2 h | before production |
-| 7 | Remove dead `helm-*` cluster-admin binding; scope `radar`; drop `headlamp` exec or gate it | P1 | 1 h | before production |
-| 8 | `automountServiceAccountToken: false` on app pods | P1 | 1 h | before production |
-| 9 | `seccompProfile: RuntimeDefault` + `runAsNonRoot` sweep | P1 | 4–6 h | before production |
-| 10 | PSA labels `audit/warn: restricted` everywhere; enforce where possible | P1 | 2 h | before production |
-| 11 | Default-deny egress cluster-wide + explicit allows | P1 | 1 day | before production |
-| 12 | `secrets-encryption: true`; audit rule → Metadata for secrets | P1 | 1 h + restarts | before production |
-| 13 | Traefik required anti-affinity + PDB + 3 replicas | P1 | 30 min | with 3rd host |
-| 14 | External S3 BSL for Velero + CNPG + etcd; retention + object lock | P1 | 4–6 h | before production |
-| 15 | Restore drills (Velero, CNPG PITR, etcd) + dead-man switch | P1 | 1 day | before production |
-| 16 | Requests/limits rebalance; LimitRange + ResourceQuota | P2 | 4 h | before production |
-| 17 | Longhorn backup target (or explicit decision not to) | P2 | 1 h | — |
-| 18 | Stable k3s release instead of `-rc1`; align audit policies; kernel on nuc | P2 | 2 h | maintenance window |
-| 19 | Admission policy (Kyverno) for `:latest`, requests, privileged | P2 | 1 day | after cleanup |
-| 20 | Image scanning (Trivy) for the images you build | P2 | 4 h | after cleanup |
+| 1 | Apply the default-deny NetworkPolicies (five waves, per the proposal) | P0 | 1 day | approval of the proposal |
+| 2 | Delete the 8 retired sealing keys (`xtwnb 9mjsk wvbjl xcd54 g8trz d4hrl 9fhnb 6s8s5`) | P0 | 5 min | ~2-week grace period on `4bjlx` |
+| 3 | Host firewall on all 3 nodes; remove/bind `ser2net`; close `rpcbind` | P1 | 2 h | before production |
+| 4 | Key-only SSH; rotate the automation password | P1 | 30 min | before production |
+| 5 | ArgoCD behind Authentik OIDC + 2 replicas + NetworkPolicy | P1 | 2 h | before production |
+| 6 | Remove the dead `helm-*` cluster-admin binding; scope `radar`'s secret access; gate `headlamp` `pods/exec` | P1 | 1 h | before production |
+| 7 | `automountServiceAccountToken: false` on app pods (47 pods on the default SA today) | P1 | 1 h | before production |
+| 8 | `seccompProfile: RuntimeDefault` + `runAsNonRoot` sweep (149 of 201 containers) | P1 | 4–6 h | before production |
+| 9 | PSA labels `audit/warn: restricted` across the 11 unlabelled namespaces | P1 | 2 h | before production |
+| 10 | Default-deny **egress** cluster-wide + explicit allows | P1 | 1 day | after item 1 |
+| 11 | `secrets-encryption: true`; audit rule → `Metadata` for secrets | P1 | 1 h + restarts | before production |
+| 12 | Traefik required anti-affinity + PDB + 3 replicas | P1 | 30 min | when the 3rd physical host lands |
+| 13 | External S3 as BSL for Velero + CNPG + etcd; retention + object lock | P1 | 4–6 h | before production |
+| 14 | Restore drills (Velero volume, CNPG PITR, etcd) + backup dead-man switch | P1 | 1 day | before production |
+| 15 | Write the secrets/DR runbook into `INFRASTRUCTURE.md` §4 (key restore steps, escrow location, fingerprint) | P1 | 30 min | now |
+| 16 | `argocd-cm`: set `timeout.reconciliation: 60s` to close the 3-minute blind window | P2 | 10 min | now |
+| 17 | Requests/limits rebalance; `LimitRange` + `ResourceQuota` per namespace | P2 | 4 h | before production |
+| 18 | Longhorn backup target — or an explicit recorded decision not to have one | P2 | 1 h | — |
+| 19 | Ingress smoke test that asserts HTTP status per host, so a typo'd middleware annotation cannot pass review again | P2 | 1 h | after item 1 |
+| 20 | Stable k3s release instead of `-rc1`; align the three audit policies; kernel on `k3s-nuc` | P2 | 2 h | maintenance window |
+| 21 | Admission policy (Kyverno) for `:latest`, missing requests, privileged pods | P2 | 1 day | after cleanup |
+| 22 | Image scanning (Trivy) for images built here | P2 | 4 h | after cleanup |
+| 23 | Investigate the `ghcr-secret-propagation` ApplicationSet `ErrorOccurred` condition (message reads "all applications generated successfully") | P2 | 30 min | — |
+| 24 | Remove the monitoring stack (prerequisite for the request rebalance and for a 12 GB desktop VM) | P2 | 2 h | after the desktop conversion |
 
-**Order of attack if only one weekend exists:** 1, 2, 3, 4, 6, 13, 14, 15. That covers the "someone on the
-LAN can own this" paths and the "everything is gone and the backups don't help" path. Everything else is
-hardening, not survival.
+**If only one weekend exists:** 1, 3, 5, 13, 14 — the "someone on the LAN can own this" and "everything is
+gone and the backups cannot be read" paths. Everything else is hardening, not survival.
 
 ---
 
