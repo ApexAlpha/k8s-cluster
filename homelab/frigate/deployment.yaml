@@ -8,7 +8,7 @@ metadata:
   labels:
     app: frigate
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app: frigate
@@ -113,7 +113,7 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: frigate-data
+            claimName: frigate-data-longhorn
         - name: config
           configMap:
             name: frigate-config
