@@ -202,10 +202,6 @@ data:
             href: https://unifi.k8s.hu.ls
             description: Network Controller
 
-        - Headlamp:
-            icon: headlamp
-            href: https://admin.k8s.hu.ls
-            description: Kubernetes Dashboard
         - WireGuard:
             icon: wireguard
             href: https://wg.k8s.hu.ls
