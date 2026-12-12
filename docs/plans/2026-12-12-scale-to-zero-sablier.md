@@ -88,6 +88,9 @@ depends on whether the cache is warm when you click. That is a flaky UX, not a d
    - `wyoming` — Home Assistant calls it directly (not via Traefik). Schedule or leave on.
    - `emhass` — polled by HA. Leave on.
    - `paperless` — has consumption/email paths; verify before scaling.
+   - `radar` — **not a viewer, a recorder.** Its ClusterRole grants `watch` on `*` and it
+     writes a SQLite timeline (`--timeline-retention=168h`), so scaling to 0 leaves holes in
+     the 7-day history — including the nightly kured reboots it exists to record. Keep it up.
 
 ## 5. ArgoCD will revert a scale-down
 
@@ -106,6 +109,12 @@ spec:
 the manifest's `replicas`. Both are needed.
 
 ## 6. Risk list
+
+- **Classify by RBAC, not by UI.** An app that looks like a dashboard may be a continuous
+  consumer: `radar` holds `watch` on `*` and records a rolling timeline, so it must stay up
+  even though nothing "uses" it most of the time. Check for `watch` verbs before assuming an
+  app is read-on-demand.
+
 
 - **Cold start**: 10–30 s (image cached, plus Longhorn attach for PVC-backed apps).
 - **Mobile apps** hitting a sleeping app get the waiting page, not JSON — audiobookshelf's
