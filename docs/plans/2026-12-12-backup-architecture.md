@@ -36,24 +36,43 @@ Postgres    CNPG barman ──────────────► S3 target 
 volumes     Longhorn recurring backup ─► S3 target ──► Hetzner (60d + monthly)
 ```
 
-## 3. The one decision left: encryption at rest
+## 3. The one decision left: where the S3 target lives
 
-Hetzner Object Storage supports **SSE-C only** — no SSE-S3, no SSE-KMS, no default
-encryption (docs: `docs.hetzner.com/storage/object-storage/faq/general/`). Neither CNPG's
-barman (in-tree or plugin) nor Longhorn sends SSE-C headers, so writing to Hetzner
-**directly means plaintext objects** at rest, protected only by bucket ACLs and TLS.
+Both consumers are S3 clients that **cannot request server-side encryption themselves**:
 
-Three ways to resolve it:
+- CNPG's `barmanObjectStore` exposes no SSE field at all — `destinationPath`, `endpointURL`,
+  `endpointCA`, `s3Credentials`, `s3AddressingStyle`, `data`, `wal`, `serverName`, `tags`.
+  The CRD text is explicit: objects "may be unencrypted in the object store, **according to
+  the bucket default**".
+- Longhorn has no SSE setting either — only `backup-target`, endpoint and credentials.
 
-| option | offsite encryption | in-cluster cost | notes |
+So "a provider that supports encryption" only helps if the provider encrypts **by default**,
+with keys it manages. That is a different threat model from today's rclone crypt: with
+provider-managed encryption the provider *can* read the backups; with rclone crypt it cannot.
+
+| provider | encryption at rest | egress | notes |
 |---|---|---|---|
-| **A. Direct to Hetzner** | none (plaintext) | 0 | simplest; DB dumps contain credential hashes, sessions, Immich metadata |
-| **B. MinIO in-cluster + existing rclone crypt mirror** | client-side, as today | ~150 MiB, local-path PVC (≤50 GiB), no 4 TiB NFS claim | keeps the current data flow unchanged, just replaces Garage with something far lighter; MinIO is a plain S3 target so CNPG/Longhorn config barely changes |
-| **C. Keep Garage, shrink it** | client-side | 141 MiB, local-path 50 GiB | drops the 4 TiB claim only; keeps the component you want gone |
+| **Cloudflare R2** | AES-256-GCM, automatic, no config | **free** | S3 API, region `auto`, path-style OK, multipart OK, lifecycle rules replace the prune script. $0.015/GB-mo |
+| Backblaze B2 | SSE-B2 default, AES-256 | free via Cloudflare, else $0.01/GB | EU Amsterdam region available |
+| Wasabi | SSE default | free | 90-day minimum storage duration |
+| AWS S3 | SSE-S3 default since 2023 | $0.09/GB | most compatible, most expensive to restore from |
+| Hetzner | **SSE-C only** — unusable here | €1/TB egress | what we run today |
+| Storj | client-side encryption in the gateway | free tier | niche, more moving parts |
 
-Recommendation: **B**. It preserves the encryption you deliberately set up, removes the
-4 TiB NFS claim, and costs less RAM than Velero+Garage today. Choose A only if you accept
-plaintext offsite backups.
+Recommendation: **Cloudflare R2, EU jurisdiction**. Free egress is the deciding factor — the
+restore path is the part you only discover is expensive on the worst day. Encryption at rest
+is automatic and cannot be misconfigured. At ~100 GiB of backups it costs under €2/month.
+
+If zero-knowledge at rest is a requirement, no provider swap fixes it: you keep rclone crypt
+(the current design) or use Longhorn *volume encryption*, which keeps backups encrypted
+because the blocks are already LUKS-encrypted.
+
+### Trade-off to accept with R2/Any provider-managed option
+
+Postgres dumps contain credential hashes, sessions and Immich metadata; volume backups
+contain whatever the app stores. With provider-managed keys, Cloudflare could read them.
+Mitigations: private bucket, a dedicated API token scoped to one bucket, and the fact that
+this is a homelab, not customer data.
 
 ## 4. Longhorn backup prerequisites
 
