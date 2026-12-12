@@ -71,6 +71,7 @@ resources:
 
   # Node lifecycle - Wave 26 (rolling k3s patch upgrades)
   - system-upgrade/application.yaml
+  - kured/application.yaml    # nightly node reboots after the OS/k3s windows
 
   # Network
   - wireguard/application.yaml

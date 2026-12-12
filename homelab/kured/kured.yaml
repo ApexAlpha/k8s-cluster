@@ -124,11 +124,12 @@ spec:
             - /usr/bin/kured
             - --reboot-sentinel=/sentinel/reboot-required
             - --reboot-days=sun,mon,tue,wed,thu,fri,sat
-            - --start-time=02:00
-            - --end-time=03:00
+            - --start-time=04:00
+            - --end-time=06:00
             - --time-zone=Europe/Amsterdam
             - --reboot-delay=90s
-            - --drain-timeout=30m
+            - --drain-timeout=20m
             - --drain-delay=0
             - --lock-ttl=30m
+            - --period=15m
             - --concurrency=1
