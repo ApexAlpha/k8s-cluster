@@ -142,7 +142,7 @@ Deleting `wyoming` + `collabora` + `trawl` ≈ 2 GiB; everything else is 20–13
 
 The 8 GB node is the failover target, so keep its requests low: on a big-node loss ~2 GiB of pods must fit there.
 
-## ４. Node OS notes (new Ubuntu minimal installs)
+## 4. Node OS notes (new Ubuntu minimal installs)
 
 - Ubuntu Server minimal is fine: ~250–400 MiB idle. The 100–200 MiB difference to Debian/Alpine is **less than
   one instance-manager** — not the lever that matters, and Debian keeps better ZFS/NFS tooling parity.
