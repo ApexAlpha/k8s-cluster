@@ -46,6 +46,12 @@ spec:
               value: "1"
             - name: MACHINE_LEARNING_WORKER_TIMEOUT
               value: "120"
+            # Unload ONNX models after 5 min of inactivity (Immich default, pinned here
+            # so an upstream default change cannot silently raise the idle footprint).
+            - name: MACHINE_LEARNING_MODEL_TTL
+              value: "300"
+            - name: MACHINE_LEARNING_MODEL_TTL_POLL_S
+              value: "10"
             # Cache dirs inside /cache mount
             - name: TRANSFORMERS_CACHE
               value: "/cache"
