@@ -1,7 +1,34 @@
 # Plan — scale rarely-used apps to zero (Sablier) + Immich ML TTL
 
-**Status: proposal. Nothing applied except the Immich TTL pin.**
+**Status: SHELVED (2026-12-12). Not being implemented.** Kept for the analysis, which is
+the useful part. The Immich TTL pin was applied separately and stands on its own.
 Prerequisite reading: [`2026-12-12-capacity-plan.md`](2026-12-12-capacity-plan.md).
+
+## 0. Why this was shelved
+
+The mechanism works, but on Kubernetes it only ever returns a waiting page — the `blocking`
+strategy is unsupported on the k8s provider — so any consumer that is not a browser breaks.
+Once each candidate was checked properly, almost nothing was left:
+
+| app | blocker |
+|---|---|
+| collabora | Nextcloud fetches `/hosting/discovery` server-side |
+| nextcloud | `nextcloud-cron` every 5 min, WebDAV/CalDAV clients, Collabora WOPI callbacks |
+| trawl | called server-side by Prowlarr and agents |
+| wyoming, emhass | called directly by Home Assistant |
+| radar | `watch` on `*` — a continuous recorder, not a viewer |
+| paperless | consumption/email paths need verifying |
+| hister, shelfmark, it-tools, cyberchef, bentopdf, juleshuls | clean, but **~180 MiB total** |
+
+So the honest trade is ~180 MiB — less than one Longhorn volume consolidation — in exchange for
+a Traefik plugin, a new pod, a global Traefik restart (`allowEmptyServices`), and replica
+exceptions in Argo for every app touched. Not worth it.
+
+**What would revive this**: a genuinely browser-only app worth 300+ MiB, or Sablier gaining a
+working blocking strategy on Kubernetes.
+
+**Still available without Sablier**: a clock-based sleep for the office pair (Nextcloud +
+Collabora, 23:30 → 06:30, ~700 MiB) — a CronJob, no new components, no Traefik changes.
 
 ## 1. Why this is worth doing
 
