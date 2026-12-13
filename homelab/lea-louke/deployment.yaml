@@ -41,7 +41,7 @@ spec:
       containers:
         - name: app
           # CI-verified private linux/amd64 release, pinned to the OCI index.
-          image: ghcr.io/apexalpha/lea-louke:bedfe45f30f29f6187653ef3ea86b1f050003503@sha256:63810c26175aa026fc06c1c5611c3a2bf7caa672a6572682307a1cb0e93d6901
+          image: ghcr.io/apexalpha/lea-louke:c335722389a809e97266207b120089ec902d02da@sha256:4c613117e7f810a73141481c1197aec439d0fe931688d2723ec927dc981b9cb8
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
