@@ -80,7 +80,7 @@ spec:
               mountPath: /scripts
       containers:
         - name: transmission
-          image: lscr.io/linuxserver/transmission:latest@sha256:54d90761b75cac1c2af6901ce6edaac037cbd77ce8624236321e33154602f76a
+          image: lscr.io/linuxserver/transmission:latest@sha256:5965c4fa29bdc5f2da0be179e12724c80c4afce1a839fcec265d534bd414c180
           ports:
             - name: http
               containerPort: 9091

@@ -31,7 +31,7 @@ spec:
           tolerationSeconds: 30
       containers:
         - name: bazarr
-          image: lscr.io/linuxserver/bazarr:latest@sha256:0cefde35456b7091f6431186d125f70b979584f1761b88e06656384a8e53fada
+          image: lscr.io/linuxserver/bazarr:latest@sha256:eadd15749fabef3d6a8e4c65488bf71ee4df82e16c8bc7a030abedb0078d3fdb
           ports:
             - name: http
               containerPort: 6767
