@@ -12,7 +12,7 @@ spec:
   source:
     repoURL: https://charts.longhorn.io
     chart: longhorn
-    targetRevision: 1.13.0
+    targetRevision: 1.13.1
     helm:
       values: |
         # Two copies on distinct nodes for newly created v1 volumes.
