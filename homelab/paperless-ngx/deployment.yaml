@@ -212,7 +212,7 @@ spec:
               memory: 1Gi
 
         - name: gotenberg
-          image: docker.io/gotenberg/gotenberg:9.14@sha256:8edd96f0388e01c5f6b1ea84fe53d5f98abcd68a444030260004551f84433cf9
+          image: docker.io/gotenberg/gotenberg:9.16@sha256:bb1516dc41ef6cfdea4a38101db56613d21238c6e7bd4cc0066c054a83634c1d
           imagePullPolicy: IfNotPresent
           args:
             - "gotenberg"
