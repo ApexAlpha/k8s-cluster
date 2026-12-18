@@ -50,6 +50,16 @@
       ]
     },
     {
+      "description": "Temporarily hold UniFi OS Server at chart 0.2.18 for USG compatibility and PVC recovery",
+      "enabled": false,
+      "matchDatasources": [
+        "helm"
+      ],
+      "matchPackageNames": [
+        "unifi-os-server"
+      ]
+    },
+    {
       "description": "Pin digests for all Docker images including latest",
       "matchDatasources": [
         "docker"
