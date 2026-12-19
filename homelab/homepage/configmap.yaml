@@ -78,10 +78,6 @@ data:
             description: Personal Search Engine
 
     - Monitoring:
-        - Grafana:
-            icon: grafana
-            href: https://grafana.k8s.hu.ls
-            description: Metrics & Dashboards
         - Radar:
             icon: mdi-radar
             href: https://radar.k8s.hu.ls

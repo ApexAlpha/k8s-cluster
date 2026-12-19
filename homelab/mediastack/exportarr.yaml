@@ -411,18 +411,3 @@ spec:
     - name: metrics
       port: 9707
       targetPort: metrics
----
-# Single ServiceMonitor covering all exportarr services
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-metadata:
-  name: exportarr
-  namespace: media
-spec:
-  selector:
-    matchLabels:
-      monitoring: exportarr
-  endpoints:
-    - port: metrics
-      interval: 4m
-      scrapeTimeout: 90s

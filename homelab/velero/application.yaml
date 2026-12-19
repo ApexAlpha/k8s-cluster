@@ -80,7 +80,7 @@ spec:
           enabled: true
           scrapeInterval: 60s
           serviceMonitor:
-            enabled: true
+            enabled: false
 
         schedules:
           daily:
