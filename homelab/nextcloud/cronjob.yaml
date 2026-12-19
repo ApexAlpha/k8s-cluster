@@ -39,7 +39,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: nextcloud-cron
-              image: docker.io/library/nextcloud:35.0.4-fpm@sha256:7c58b50ccab5ac65a948dc2a2f5cc4319135aebe28daa09c661e0f32ed853c06
+              image: docker.io/library/nextcloud:35.0.4-fpm@sha256:2083ffe8cebbe8cf2be6866d6b8b0c3586af88aef414f8c936fff963ea5841b6
               imagePullPolicy: IfNotPresent
               command: ["php", "-f", "/var/www/html/cron.php"]
               securityContext:
