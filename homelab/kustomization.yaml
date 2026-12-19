@@ -42,8 +42,7 @@ resources:
   # Auth - Wave 15 (before apps)
   - authentik/
 
-  # Monitoring - Wave 20 (after storage)
-  - monitoring/application.yaml
+  # Monitoring removed 2026-12-19: unused Prometheus/Grafana/Loki stack.
 
   # Apps - Wave 20+ (after storage)
   - vaultwarden/application.yaml
