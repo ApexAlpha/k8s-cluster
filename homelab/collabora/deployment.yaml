@@ -4,7 +4,7 @@ metadata:
   name: collabora
   namespace: collabora
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: collabora-code
