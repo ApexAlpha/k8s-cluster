@@ -393,3 +393,5 @@ _Wait until the cluster runs on the physical NUCs (bare-metal KVM, no nested vir
   - Rollback: `kubectl -n <ns> delete netpol default-deny-ingress` restores ingress immediately (temporary; root-homelab selfHeal re-applies in ~1-3 min) or `git revert <sha> && git push` on ~/k8s-cluster for durable rollback.
 - **Sealed-secrets retired keys:** intentionally left (owner decision).
 - **P2 open:** PSA labels (10), pod securityContext fields (11), Traefik PDB/NodePort (16), hygiene (17).
+
+- **Fix (late):** initial webhook allow rules listed only node IPs; apiserver→pod webhook traffic arrives from the CNI gateway (10.42.x.1). Added `10.42.0.0/16` to `allow-apiserver-webhook` in cnpg-system (`a7a67397`), cert-manager (`321bd095`), metallb-system (`c5665338`). Verified all three webhooks with dry-run; Argo apps back to Synced/Healthy.
