@@ -76,7 +76,6 @@ resources:
   - wireguard/application.yaml
 
   # Admin - Wave 25
-  - k8s-mcp-server/application.yaml
   - radar/application.yaml
   - trawl/application.yaml
   # - apps/plex.yaml

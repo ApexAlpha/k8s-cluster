@@ -19,7 +19,6 @@ spec:
           - namespace: kube-system
           - namespace: paperless
           - namespace: authentik
-          - namespace: mcp
           - namespace: media
           - namespace: trawl
           - namespace: radar
