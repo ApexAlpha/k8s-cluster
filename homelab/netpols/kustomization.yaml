@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/searxng.yaml
   - egress/radar.yaml
   - egress/paperless.yaml
   - egress/hister.yaml
