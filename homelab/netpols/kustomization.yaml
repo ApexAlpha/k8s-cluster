@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/audiobookshelf.yaml
   - egress/shelfmark.yaml
   - egress/immich.yaml
   - egress/searxng.yaml
