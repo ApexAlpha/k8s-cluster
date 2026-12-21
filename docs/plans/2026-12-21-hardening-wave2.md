@@ -9,7 +9,7 @@
 ## Decisions (2026-12-21)
 
 1. **`seccomp-default=true`** on all nodes — **DONE** (see §1).
-2. **Plex** — drop `hostNetwork`, publish 32400 on a **MetalLB** LoadBalancer IP (**192.168.1.251**); no GDM/DLNA autodiscovery (2 clients, IP entered manually / Custom server access URLs); keep `/dev/dri`; this puts Plex under NetworkPolicy again (see §2).
+2. **Plex** — implementation **shelved** until ≥2 QuickSync NUCs exist (then: drop `hostNetwork`, publish 32400 on MetalLB **192.168.1.251**, no GDM/DLNA). Reference steps in §2.
 3. **Opt-in sandbox runtime** — **gVisor** first (not Kata / Firecracker). Kata is deferred until after the physical-NUC migration and only if a workload fails gVisor compatibility or a VM-grade boundary is wanted (see §4).
 4. **Egress default-deny** — deliver **one namespace per commit**, canary `it-tools`, steps in §3.
 
@@ -18,7 +18,7 @@
 | Step | What | State |
 |---|---|---|
 | 1 | `seccomp-default=true` on all 3 nodes | **DONE** 2026-12-21 |
-| 2 | Plex off `hostNetwork` → MetalLB `192.168.1.251` | TODO (pre-step before media netpol) |
+| 2 | Plex off `hostNetwork` → MetalLB `192.168.1.251` | **SHELVED** 2026-12-21 — wait for ≥2 QuickSync NUCs so Plex can float |
 | 3 | Egress default-deny, Waves A → D, one namespace/commit | TODO |
 | 4 | gVisor node install + RuntimeClass + pilot | TODO |
 
@@ -46,7 +46,9 @@
 
 ---
 
-## 2. Plex: `hostNetwork` → MetalLB (pre-step before `media` egress)
+## 2. Plex: `hostNetwork` → MetalLB (pre-step before `media` egress) — **SHELVED (2026-12-21)**
+
+> **Shelved at owner's request:** wait until at least two QuickSync-capable NUCs exist so Plex can float between them instead of being pinned to `k3s-nuc`. `media` egress (wave C) stays blocked for Plex only — `hostNetwork` pods are outside NetworkPolicy. Steps below remain the reference.
 
 **Current** (`homelab/mediastack/plex.yaml`): `hostNetwork: true` + `dnsPolicy: ClusterFirstWithHostNet`; hostPorts 32400/TCP and GDM 32410/32412/32413/32414/UDP; env `ADVERTISE_IP=http://192.168.1.230:32400`; hostPath `/dev/dri`; ClusterIP Service `plex:32400`; Ingress `plex.k8s.hu.ls`; pinned to `k3s-nuc`.
 **MetalLB pool** `192.168.1.245–254`: in use `.245` traefik, `.246–.249` unifi, `.250` home-assistant, `.253/.254` blocky → **.251** and .252 free; use **.251**.
@@ -277,7 +279,7 @@ A `ValidatingAdmissionPolicy` requiring `runtimeClassName: gvisor` for pods in t
 
 ## 5. Execution order (next actions)
 
-1. **§2 Plex → MetalLB**: commit A (LB service + `ADVERTISE_IP`), UI settings, commit B (drop hostNetwork/hostPorts/GDM + `allow-plex-lan`), verify.
+1. ~~**§2 Plex → MetalLB**~~ — **shelved** until ≥2 QuickSync NUCs exist.
 2. **§3 Wave A** in order, one commit each: `it-tools` (canary → wait), `cyberchef`, `bentopdf`, `juleshuls`, `nc-maintenance`, `vaultwarden`, `hister`, `paperless`, `radar`.
 3. **§3 Wave B**: `searxng`, `immich`, `emhass`, `shelfmark`, `audiobookshelf`, `homepage`, `wyoming`, `trawl`.
 4. **§4 gVisor**: install on 3 nodes → RuntimeClass → `it-tools` pilot → optional admission policy.
