@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/cert-manager.yaml
   - egress/argocd.yaml
   - egress/cluster-backup.yaml
   - egress/velero.yaml
