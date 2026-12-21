@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - coredns-custom.yaml
   - coredns-ha.yaml
+  - pdb-coredns-ha.yaml
