@@ -10,6 +10,7 @@ resources:
   # NetPols - Per-namespace network policies (P2.1)
   - netpols/
   - runtimeclasses/
+  - default-sa-automount.yaml
   - gvisor-default/
 
 
