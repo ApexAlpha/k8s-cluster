@@ -19,6 +19,7 @@ spec:
       labels:
         app: immich-server
     spec:
+      runtimeClassName: gvisor
       imagePullSecrets:
         - name: ghcr-pull-secret
       tolerations:
