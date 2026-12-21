@@ -66,6 +66,11 @@ resources:
   - hermes/application.yaml
   - lea-louke/application.yaml
 
+  # Re-adopted 2026-12-21: dropped from this file by the Longhorn commit 439f280 (stale overwrite)
+  - nc-maintenance/application.yaml
+  - juleshuls/application.yaml
+  - collabora/application.yaml
+
   # Backup - Wave 25 (after storage)
   - cluster-backup/application.yaml
 
