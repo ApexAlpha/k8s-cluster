@@ -19,8 +19,8 @@
 |---|---|---|
 | 1 | `seccomp-default=true` on all 3 nodes | **DONE** 2026-12-21 |
 | 2 | Plex off `hostNetwork` → MetalLB `192.168.1.251` | **SHELVED** 2026-12-21 — wait for ≥2 QuickSync NUCs so Plex can float |
-| 3 | Egress default-deny, Waves A → D, one namespace/commit | TODO |
-| 4 | gVisor node install + RuntimeClass + pilot | TODO |
+| 3 | Egress default-deny, Waves A → D, one namespace/commit | **Waves A + B DONE** 2026-12-21 (17 ns); waves C/D open |
+| 4 | gVisor node install + RuntimeClass + pilot | **DONE** 2026-12-21 (3 nodes, RuntimeClass, it-tools pilot); VAP + more workloads open |
 
 ---
 
@@ -286,3 +286,58 @@ A `ValidatingAdmissionPolicy` requiring `runtimeClassName: gvisor` for pods in t
 5. **§3 Wave C/D** later: `media`, `frigate`, `nextcloud`+`collabora`, `authentik`, `blocky`, `wireguard`, data plane, controllers, `kube-system`.
 
 Rough effort: §2 ~30–45 min + verify; Wave A ~15 min/ns; Wave B ~20–30 min/ns; gVisor install + pilot ~1–2 h.
+
+
+---
+
+## 6. Progress log — 2026-12-21 (execution)
+
+### Wave A — DONE (9 namespaces)
+| Namespace | Rules added | Commit |
+|---|---|---|
+| `it-tools` (canary) | `default-deny-egress`, `allow-dns-egress` | `53f8df5` |
+| `cyberchef` | + DNS | `0d826b5` |
+| `bentopdf` | + DNS | `99c6fdb` |
+| `juleshuls` | + ingress `default-deny-ingress`, `allow-from-traefik`; egress DNS | `251460b` |
+| `nc-maintenance` | + ingress `default-deny-ingress`, `allow-from-traefik`; egress DNS | `22ddddc` |
+| `vaultwarden` | egress DNS + `allow-postgres-egress` | `c61fc1e` |
+| `hister` | egress DNS + `allow-postgres-egress` | `13a2c2d` |
+| `paperless` | egress DNS + PG + `allow-intra-namespace-egress` (redis) | `676da5d` |
+| `radar` | egress DNS + `allow-kube-apiserver-egress` (10.43.0.1/32:443 + node IPs:6443) | `f8f80f1` |
+
+### Wave B — DONE (8 namespaces; emhass no-op)
+| Namespace | Rules added | Commit |
+|---|---|---|
+| `searxng` | egress DNS + `allow-internet-web` (80/443) | `3f7c999` |
+| `immich` | egress DNS + PG + intra-ns egress (redis/ML) + internet 443 | `79848c2` |
+| `emhass` | **no change** — already default-deny via `isolate-bootstrap` (Ingress+Egress, no rules) + `allow-to-home-assistant` (DNS + HA 8123); logs clean | — |
+| `shelfmark` | egress DNS + media (prowlarr) + internet 443; port fix see lesson 1 | `2fa310d`, `8fc777b` |
+| `audiobookshelf` | egress DNS + internet 443 | `7b08ee0` |
+| `homepage` | egress DNS + internet 443 + `allow-dashboard-targets` (Traefik pod + VIP 192.168.1.245, Plex node 192.168.1.230:32400, media/audiobookshelf/frigate namespaces portless) | `8d87d4e` |
+| `wyoming` | egress DNS (deployments scaled 0) | `bb60c2d` |
+| `trawl` | ingress default-deny + `allow-intra-namespace`; egress DNS + intra-ns + internet 80/443 | `3d9c764`, `b1e7855` |
+
+**Verification per namespace:** DNS resolution works; allowed peers connect (PG 5432, redis/ML, API 443, internet where allowed); internet denied where not allowed; app URL returns the same status as before (302 to Authentik or 200); pod logs show no new connection errors (the homepage ETIMEDOUT lines were from 07:13Z, before the change).
+
+### gVisor — DONE (install + RuntimeClass + pilot)
+- All 3 nodes: `runsc` release-20261221.0 from the gVisor apt repo (`/usr/bin/runsc`, `/usr/bin/containerd-shim-runsc-v1`), drop-in `/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.d/runsc.toml`, `systemctl restart k3s` one node at a time. `crictl info` shows runtimes `runc`, `runhcs-wcow-process`, `runsc` on all three.
+- RuntimeClass `gvisor` (handler `runsc`, overhead `64Mi`/`100m`) — commit `a0ce62e`.
+- Pilot `it-tools`: `runtimeClassName: gvisor` added — commit `0fdb4a3`. Result: pod Running 1/1, 0 restarts, `/proc/version` = `4.19.0-gvisor`, node `runsc list` shows the sandbox, probes 200, Traefik 302, app `Synced/Healthy`. Rollback: remove the field.
+- Note: the child Argo Application `it-tools` must refresh after root-homelab syncs the parent change to take effect (parent Application CR → child sync).
+
+### Lessons / gotchas discovered during execution
+1. **kube-router matches egress policy ports after Service DNAT (targetPort).** A rule restricting egress to `prowlarr.media.svc:80` blocked traffic because the pod port is 9696 (`8fc777b`). For ClusterIP destinations, leave `ports` off the egress rule (or use the container/target port); the destination namespace's ingress policy provides the port-level restriction.
+2. **Adding `default-deny-ingress` to a namespace that never had policies also cuts intra-namespace traffic.** `trawl` needed `allow-intra-namespace` (Ingress) for app→redis (`b1e7855`).
+3. **Egress enforcement has a startup race.** kube-router installs a pod's firewall chain after the pod IP appears; a freshly started pod can egress unfiltered for ~a second (k3s issue #14711, still open). Test pods must `sleep 5` before probing; short-lived Job/CronJob pods can race it.
+4. **kubelet `/configz` does not reflect `--seccomp-default=true`** (still shows `false`); verify with `/proc/self/status` inside a profile-less pod (`Seccomp: 2`).
+5. **Traefik hostname egress in homepage:** widget URLs point at `*.k8s.hu.ls` (Traefik VIP 192.168.1.245) and at `*.svc` names — allow both the Traefik pod (namespace/podSelector, portless) and the VIP, plus the direct Plex node IP:32400 which is in the configmap.
+6. **vaultwarden icon proxy now blocked:** it fetches site favicons from the internet (e.g. `watch.plex.tv/favicon.ico`); with DNS+PG only, new icons fail. Add `allow-internet-https` if icons should keep working, or accept missing icons/use an external icon service.
+7. **root-homelab sync stalled mid-wave B** on an unrelated `nextcloud-cron` CronJob health failure (`CronJob has not completed its last execution successfully`). Clearing the operation (`{"operation":null}`), hard refresh, then sync to the commit unblocked it. nextcloud-cron has intermittent failing Job runs (pre-existing; jobs failed 11h and 4h earlier, then succeeded again at 11:15Z) — investigate separately.
+8. Wave B commits' messages carry "(wave A)" text due to the helper default; contents are correct.
+
+### Open items after this log
+- Wave C/D (media, frigate, nextcloud+collabora, authentik, blocky, wireguard, hermes, database/garage/velero/cluster-backup, controllers, kube-system/longhorn/metallb).
+- gVisor: optional ValidatingAdmissionPolicy for sandbox namespaces; move further workloads after per-app checks; measure memory of it-tools sandbox.
+- Plex hostNetwork → MetalLB: **shelved** until ≥2 QuickSync NUCs exist.
+- emhass: confirm no solar/weather forecast internet call is needed (logs clean; currently no internet egress allowed).
+- vaultwarden icon decision; nextcloud-cron failing Jobs investigation.
