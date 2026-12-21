@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - ingress.yaml
   - ghcr-creds-sealed.yaml
+  - authentik-oidc-sealed.yaml

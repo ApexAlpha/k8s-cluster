@@ -24859,6 +24859,14 @@ metadata:
     app.kubernetes.io/name: argocd-cm
     app.kubernetes.io/part-of: argocd
   name: argocd-cm
+data:
+  url: https://argo.k8s.hu.ls
+  oidc.config: |
+    name: Authentik
+    issuer: https://auth.k8s.hu.ls/application/o/argocd/
+    clientID: argo-cd
+    clientSecret: $argocd-oidc:oidc.authentik.clientSecret
+    requestedScopes: ["openid", "profile", "email", "groups"]
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -24894,6 +24902,10 @@ metadata:
     app.kubernetes.io/name: argocd-rbac-cm
     app.kubernetes.io/part-of: argocd
   name: argocd-rbac-cm
+data:
+  policy.default: role:readonly
+  policy.csv: |
+    g, ArgoCD Admins, role:admin
 ---
 apiVersion: v1
 data:
