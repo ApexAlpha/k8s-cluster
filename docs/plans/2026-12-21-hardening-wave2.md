@@ -197,17 +197,23 @@ Do the steps in this order:
 | 16 | `wyoming` | DNS; 443 if models download at first start | fresh pod model pull fails; test with a new pod |
 | 17 | `trawl` | DNS + internet 443 (verify config); add ingress default-deny (+ existing allow-from-prowlarr / allow-from-shelfmark) | search failures; ingress deny missing today |
 
-### Wave C — cross-namespace / stateful / special (later)
+**Decision 2026-12-21:** vaultwarden icon proxy stays blocked (icons not needed); emhass gets forecasts/data from HA (no own internet egress needed — built-in open-meteo/solcast providers would need 443; use csv/list runtime params via HA).
 
-- `media` — 8 apps, PG, indexers/metadata, torrent UDP; Plex after §2; prefer per-workload policies; includes `allow-plex-lan` already added in §2, Plex egress DNS + 443.
+### Wave C — app-side cross-namespace / special
+
+- `media` — 8 apps, PG, indexers/metadata, torrent UDP; Plex after §2 (shelved); prefer per-workload policies; Plex egress DNS + 443 when it moves off hostNetwork.
 - `frigate` — egress to LAN cameras (RTSP 554, UDP), HA 8123, internet 443 (notifications); needs LAN `ipBlock` rule.
 - `nextcloud` + `collabora` — WOPI both directions (nextcloud → collabora:9980, collabora → nextcloud:8080), PG, internet 443; `collabora` has no netpols today; test a real document edit.
 - `authentik` — PG + redis (intra-ns egress) + internet 443; a mistake locks out every SSO app → do carefully, after Wave A/B.
 - `blocky` — upstream DNS (53/853) + LAN serving; special (host-like ETP Local).
 - `wireguard` — UDP egress to peers; special.
 - `hermes` — internet + API; verify its callers.
+
+### Wave D — data plane + controllers + system namespaces
+
 - Data plane: `database` (DNS + `garage:3900`), `garage`, `velero` (garage + external S3 443 + API), `cluster-backup`.
-- Controllers: `argocd`, `cert-manager`, `cnpg-system`, `system-upgrade`, `longhorn-system`, `metallb-system`, `kube-system` per proposal §3.5.
+- Controllers: `argocd`, `cert-manager`, `cnpg-system`, `system-upgrade`, `metallb-system`, `kube-system` per proposal §3.5.
+- `longhorn-system`: **optional / low value** — its pods are privileged/node-level (CSI plugin, instance-manager, engine) and the chart already ships ingress policies (`restrictInternalTraffic: true`); egress default-deny would need API 443/6443, DNS, intra-ns, node-IP ipBlocks for 8500-8504/9500-9503/10000-30000/8000 and risks volume attach/rebuild traffic for little security gain. Leave out unless a deliberate defense-in-depth pass targets `longhorn-manager` only.
 
 ### Non-policy-coverable
 `home-assistant` (`hostNetwork`), `unifi` (privileged/host-level), and Plex until §2 is done. Host firewall is the layer there.
