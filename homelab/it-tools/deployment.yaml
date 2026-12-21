@@ -17,6 +17,7 @@ spec:
       labels:
         app: it-tools
     spec:
+      runtimeClassName: gvisor
       tolerations:
         - key: "node.kubernetes.io/unreachable"
           operator: "Exists"
