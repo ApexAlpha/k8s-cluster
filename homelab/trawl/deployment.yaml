@@ -88,6 +88,9 @@ spec:
           # Re-test the browser sandbox under the Kubernetes default syscall
           # filter now that the image runs as non-root.
           securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
             seccompProfile:
               type: RuntimeDefault
           ports:
