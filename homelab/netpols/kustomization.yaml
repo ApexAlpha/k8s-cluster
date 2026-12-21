@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/system-upgrade.yaml
   - egress/cnpg-system.yaml
   - egress/cert-manager.yaml
   - egress/argocd.yaml
