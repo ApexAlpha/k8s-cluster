@@ -10,6 +10,7 @@ resources:
   # NetPols - Per-namespace network policies (P2.1)
   - netpols/
   - runtimeclasses/
+  - gvisor-default/
 
 
   # MetalLB - Wave 4-5 (L2 LoadBalancer for LAN)
