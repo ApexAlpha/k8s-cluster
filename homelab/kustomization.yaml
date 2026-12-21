@@ -9,6 +9,7 @@ resources:
 
   # NetPols - Per-namespace network policies (P2.1)
   - netpols/
+  - runtimeclasses/
 
 
   # MetalLB - Wave 4-5 (L2 LoadBalancer for LAN)
