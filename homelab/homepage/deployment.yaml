@@ -15,6 +15,7 @@ spec:
       labels:
         app: homepage
     spec:
+      runtimeClassName: gvisor
       imagePullSecrets:
         - name: ghcr-pull-secret
       tolerations:
