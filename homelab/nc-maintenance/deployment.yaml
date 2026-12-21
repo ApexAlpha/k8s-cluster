@@ -14,19 +14,30 @@ spec:
         app: maintenance-page
     spec:
       runtimeClassName: gvisor
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: page
-          image: nginx:alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+          image: nginxinc/nginx-unprivileged:1.29-alpine
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           ports:
-            - containerPort: 80
+            - containerPort: 8080
           volumeMounts:
             - name: page
               mountPath: /usr/share/nginx/html
           resources:
             requests: {cpu: 5m, memory: 16Mi}
             limits:   {cpu: 100m, memory: 64Mi}
-          readinessProbe: {httpGet: {path: /, port: 80}, periodSeconds: 5}
+          readinessProbe: {httpGet: {path: /, port: 8080}, periodSeconds: 5}
       volumes:
         - name: page
           configMap:
