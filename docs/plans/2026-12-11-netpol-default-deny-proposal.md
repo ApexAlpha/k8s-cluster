@@ -2,6 +2,8 @@
 
 **Status: DEFERRED by owner (2026-12-11).** Nothing in this document has been applied. It is to be
 delivered one namespace at a time — see §0 before starting.
+
+**Update 2026-12-21:** execution continues in [`2026-12-21-hardening-wave2.md`](2026-12-21-hardening-wave2.md); this document remains the reference for the tier model, YAML blocks and gotchas. Since then `lea-louke` got full default-deny, `emhass` is partial, `nextcloud-redis` has a narrow rule, and `mcp` / `openclaw` / `monitoring` no longer exist.
 **Date:** 2026-12-11 · **Scope:** every namespace with workloads, ingress and egress.
 **Driver:** [`SECURITY-REVIEW-2026-12-11.md`](../SECURITY-REVIEW-2026-12-11.md) P0-3 — all current
 policies are `Ingress`-only, 15 namespaces have none at all, and any compromised pod can reach the API
