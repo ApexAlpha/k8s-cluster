@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/cluster-backup.yaml
   - egress/velero.yaml
   - egress/garage.yaml
   - egress/database.yaml
