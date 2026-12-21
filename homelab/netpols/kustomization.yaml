@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/paperless.yaml
   - egress/hister.yaml
   - egress/vaultwarden.yaml
   - egress/nc-maintenance.yaml
