@@ -22,6 +22,7 @@ spec:
       labels:
         app: paperless-redis
     spec:
+      runtimeClassName: gvisor
       tolerations:
         - key: "node.kubernetes.io/unreachable"
           operator: "Exists"
