@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/homepage.yaml
   - egress/wyoming.yaml
   - egress/audiobookshelf.yaml
   - egress/shelfmark.yaml
