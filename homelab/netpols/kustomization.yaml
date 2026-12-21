@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/blocky.yaml
   - egress/kube-system.yaml
   - egress/metallb-system.yaml
   - egress/system-upgrade.yaml
