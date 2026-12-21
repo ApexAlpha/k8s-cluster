@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/collabora.yaml
   - egress/nextcloud.yaml
   - egress/frigate.yaml
   - egress/media.yaml
