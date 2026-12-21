@@ -32,8 +32,8 @@ spec:
 
         rbac:
           podLogs: true
-          podExec: true
-          portForward: true
+          podExec: false
+          portForward: false
           secrets: false
           helm: false
           viewRBAC: false
