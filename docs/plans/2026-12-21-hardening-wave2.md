@@ -347,3 +347,12 @@ Rough effort: §2 ~30–45 min + verify; Wave A ~15 min/ns; Wave B ~20–30 min/
 - Plex hostNetwork → MetalLB: **shelved** until ≥2 QuickSync NUCs exist.
 - emhass: confirm no solar/weather forecast internet call is needed (logs clean; currently no internet egress allowed).
 - vaultwarden icon decision; nextcloud-cron failing Jobs investigation.
+
+
+## Status 2026-12-21
+
+- **Wave C (app-side):** egress default-deny applied for `media` (per-pod internet rules: *arr/bazarr/prowlarr/profilarr 80+443, qbittorrent/transmission all-port internet, prowlarr→trawl 8191), `frigate` (LAN 192.168.1.0/24 + 443), `nextcloud` (+ collabora ns, Traefik pod, PG, redis, 443, ingress from collabora), `collabora` (dd ingress + allow-from-traefik; replicas=0 so inert), `wireguard`, `hermes` (no running workloads). **Pending owner notice: `blocky`, `authentik`.**
+- **Wave D (data plane / controllers / system):** egress default-deny applied for `database` (DNS+garage+intra+API), `garage` (DNS), `velero` (DNS+garage+intra+API+443), `cluster-backup` (DNS+garage+443), `argocd` (DNS+API+intra+443+Traefik pod), `cert-manager` (DNS+API+intra+443), `cnpg-system` (DNS+API+intra+database), `system-upgrade` (DNS+API+intra), `metallb-system` (DNS+API+intra), `kube-system` (in-cluster CIDRs + node IPs + VIP + coredns 53 upstream + traefik LAN). `longhorn-system` skipped per owner decision.
+- **Lessons:** egress to MetalLB VIP/Traefik from a pod is DNATed before policy eval → must allow the Traefik pod (namespace kube-system, podSelector app.kubernetes.io/name=traefik) in addition to the VIP ipBlock. Node-local traffic is always allowed by NetworkPolicy (API/VIP reachability tests from pods vary by node placement).
+- **gVisor (runtimeClassName: gvisor, verified `/proc/version` 4.19.0-gvisor + app HTTP):** it-tools (pilot), cyberchef, bentopdf (2/2), vaultwarden, hister, searxng, homepage, lea-louke, paperless (main pod, 3 containers), audiobookshelf, shelfmark, immich-server. All Running true, 0 restarts, same HTTP codes as before.
+- **gVisor skipped:** `juleshuls`, `nc-maintenance` — not in Argo (no child Application; deployments orphaned from GitOps, re-adopt before changing); `nextcloud`, `radar` — Helm charts (nextcloud 9.4.6, radar 1.23.1) do not expose `runtimeClassName`; `trawl` deferred (browser); `paperless-redis`, `immich-redis`, `immich-machine-learning` left on runc intentionally. Note: kustomize patches in `homelab/nextcloud/kustomization.yaml` target Helm-rendered Deployments and silently match nothing.
