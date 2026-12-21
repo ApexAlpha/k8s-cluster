@@ -46,9 +46,10 @@ They are reachable from the LAN today on every node IP unless the service sets
 MetalLB VIPs (.245-.254) are likewise DNAT/forward; they are not filtered by the host input chain.
 
 ### k3s-home (192.168.1.228) — extra host listeners
-- `ser2net` not here; `rpcbind` yes; **`garage.service`** host unit (systemd, pid ~948, ports
-  3900-3903) still running — duplicate of the in-cluster `garage` pod (`garage-s3.garage.svc` →
-  10.42.1.99:3900, which CNPG uses). Candidate to stop/remove like the legacy UniFi package.
+- `ser2net` not here; `rpcbind` yes. Host `garage.service` (ports 3900-3903, legacy 2-node
+  Garage v2.2 cluster with no S3 clients; current backups live in the in-cluster `garage` pod
+  `garage-s3.garage.svc` → 10.42.1.99:3900) was **removed 2026-12-21** — daemon, unit, config
+  and data deleted on k3s-home and k3s-nuc; ports 3900-3903 no longer listen on node IPs.
 - Plex hostNetwork listeners (32400, 32410, 32412-32414, 1900/1901, 58840 etc.) — actually
   scheduled on k3s-nuc; check with `ss`/`kubectl` before tightening.
 
@@ -65,7 +66,6 @@ MetalLB VIPs (.245-.254) are likewise DNAT/forward; they are not filtered by the
 | 1900/udp, 5353/udp, 1901 | HA/Plex discovery/mDNS | LAN | allow LAN (multicast/SSDP) or drop if unused |
 | 18555/tcp (go2rtc), 8555 hostPort | frigate pod (hostPort = forward/DNAT) | LAN if using WebRTC direct | allow LAN 8555/tcp+udp if needed; 18555 only if direct go2rtc access is used |
 | 2001/tcp on 192.168.1.230 (127.0.0.1 also) | ser2net serial console | admin host only | allow `ADMIN_HOSTS` only, or disable |
-| 3900-3903 | **host `garage.service`** (duplicate) | — | same decision as k3s-home; prefer removing host unit |
 | 6054, 60506, 53348, 8123 | python3 (frigate / HA support) | LAN only if used | allow LAN or block; verify |
 | 111 | rpcbind | unused (NFSv4) | disable |
 
@@ -174,9 +174,8 @@ table inet nodefw {
 1. `ADMIN_HOSTS` set for SSH/ser2net (Hermes host 192.168.1.188 + your workstation IP/VLAN?).
 2. Keep or disable `ser2net` on the NUC (`:2001` serial console) and `rpcbind` on all nodes
    (NFSv4 only → safe to disable; no NFSv3 mounts found).
-3. Host `garage.service` on `k3s-home` + `k3s-nuc` is still active and duplicates the cluster
-   Garage pod (`garage-s3.garage.svc` → pod 10.42.1.99). Remove the host unit (like legacy
-   UniFi) or keep? It currently listens on 3900-3903 on node IPs.
+3. ~~Host `garage.service`~~ — **removed 2026-12-21** (legacy 2-node Garage v2.2, no clients;
+   current Garage is the in-cluster pod). Node IPs no longer listen on 3900-3903.
 4. Plex direct ports: 32400 only, or also GDM 32410/32412-32414 + DLNA 1901 for LAN discovery?
 5. Plex/HA on LAN need `8123`/`32400`; confirm no other hostNetwork ports are in use.
 6. `ddclient`/DHCP: allow UDP 68 from LAN (assumed yes).
