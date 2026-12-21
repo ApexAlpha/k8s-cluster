@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/frigate.yaml
   - egress/media.yaml
   - egress/trawl.yaml
   - egress/homepage.yaml
