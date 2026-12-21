@@ -3,5 +3,6 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/bentopdf.yaml
   - egress/cyberchef.yaml
   - egress/it-tools.yaml
