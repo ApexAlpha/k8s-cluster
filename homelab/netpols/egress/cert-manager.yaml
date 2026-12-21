@@ -124,6 +124,8 @@ spec:
             cidr: 192.168.1.203/32
         - ipBlock:
             cidr: 192.168.1.230/32
+        - ipBlock:
+            cidr: 10.42.0.0/16
       ports:
         - protocol: TCP
           port: 10250
