@@ -21,6 +21,7 @@ spec:
       annotations:
         backup.velero.io/backup-volumes-excludes: books
     spec:
+      runtimeClassName: gvisor
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
