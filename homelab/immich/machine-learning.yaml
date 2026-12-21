@@ -19,6 +19,7 @@ spec:
       labels:
         app: immich-machine-learning
     spec:
+      runtimeClassName: gvisor
       imagePullSecrets:
         - name: ghcr-pull-secret
       tolerations:
