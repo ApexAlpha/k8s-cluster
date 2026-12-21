@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - 04-baseline.yaml
+  - egress/database.yaml
   - egress/hermes.yaml
   - egress/wireguard.yaml
   - egress/collabora.yaml
