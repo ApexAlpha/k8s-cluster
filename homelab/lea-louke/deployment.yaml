@@ -24,6 +24,7 @@ spec:
         backup.velero.io/backup-volumes: media
         backup.velero.io/backup-volumes-excludes: tmp
     spec:
+      runtimeClassName: gvisor
       serviceAccountName: lea-louke
       automountServiceAccountToken: false
       enableServiceLinks: false
