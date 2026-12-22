@@ -65,8 +65,9 @@ spec:
     server: https://kubernetes.default.svc
     namespace: radar
   syncPolicy:
-    # Temporarily manual for the local-path -> Longhorn PVC migration (2026-12-22).
-    # Automated sync is restored in the cutover commit.
+    automated:
+      prune: true
+      selfHeal: true
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
