@@ -29,17 +29,4 @@ spec:
     # (v1.37.4+k3s1 -> tag v1.37.4-k3s1). Never pin a digest here; the image
     # bakes in a specific k3s binary unrelated to the resolved channel.
     image: rancher/k3s-upgrade
-  # 02:00-03:00 Amsterdam local time, after 01:00-02:00 local backups.
-  # Cordon only: no drain; existing pods can still see a short interruption.
-  window:
-    days:
-      - sunday
-      - monday
-      - tuesday
-      - wednesday
-      - thursday
-      - friday
-      - saturday
-    startTime: "02:00"
-    endTime: "03:00"
-    timeZone: Europe/Amsterdam
+  # TEMPORARY: window removed for supervised stable upgrade on 2026-12-22; restore in follow-up commit.
