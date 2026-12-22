@@ -41,10 +41,16 @@ Status of the four P1 items from the review is in `docs/SECURITY-REVIEW-2026-12-
 
 ## Orphaned PVCs (retained, unmounted)
 
-- Four deliberately retained unmounted claims: `media/transmission-config-longhorn` (1Gi Longhorn, retired
-  2026-12-22, owner asked to keep), plus the old local-path rollback claims `media/plex-config`,
-  `audiobookshelf/audiobookshelf-data-local`, `frigate/frigate-data` (all on `k3s-nuc`). Full table,
-  origin, cleanup gates and re-derive commands: `docs/ORPHANED-PVCS.md`.
+- Six deliberately retained unmounted claims: `media/transmission-config-longhorn` (1Gi Longhorn, retired
+  2026-12-22, owner asked to keep), the old local-path rollback claims `media/plex-config`,
+  `audiobookshelf/audiobookshelf-data-local`, `frigate/frigate-data` (all on `k3s-nuc`), plus the two
+  claims added by the 2026-12-22 migrations: `media/profilarr-v2-config-local` (local-path on `k3s-home`)
+  and `radar/radar-old-local-backup` (2Gi Longhorn snapshot of the old radar SQLite timeline). Full
+  table, origin, cleanup gates and re-derive commands: `docs/ORPHANED-PVCS.md`.
+- **Local-path retirements done 2026-12-22:** `profilarr-v2` and `radar` now use Longhorn claims; the
+  only active local-path workloads on the soon-to-retire VMs are CNPG `postgres-shared-1` (`k3s-home`,
+  the current primary) and `postgres-shared-3` (`k3s-home-2`). See
+  `docs/plans/2026-12-22-retiring-vm-nodes-audit.md`.
 
 ## Repo / app loose ends
 
