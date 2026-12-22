@@ -5,6 +5,11 @@ metadata:
   namespace: system-upgrade
   labels:
     app.kubernetes.io/part-of: system-upgrade
+  annotations:
+    # Include the image reference in the plan digest so switching from a pinned
+    # digest to the untagged image triggers the rollout. SUC appends the
+    # channel-resolved version tag (e.g. rancher/k3s-upgrade:v1.37.4-k3s1).
+    upgrade.cattle.io/digest: "spec.upgrade.image"
 spec:
   concurrency: 1
   postCompleteDelay: "5m"
@@ -20,7 +25,10 @@ spec:
   # ArgoCD applies; controller moves nodes inside the nightly window.
   channel: https://update.k3s.io/v1-release/channels/stable
   upgrade:
-    image: rancher/k3s-upgrade@sha256:812332366a91e590e3ecd8ee9be179c5be8e22f15f8cba708c2d45f88249edd4
+    # Untagged on purpose: SUC appends .status.latestVersion
+    # (v1.37.4+k3s1 -> tag v1.37.4-k3s1). Never pin a digest here; the image
+    # bakes in a specific k3s binary unrelated to the resolved channel.
+    image: rancher/k3s-upgrade
   # 02:00-03:00 Amsterdam local time, after 01:00-02:00 local backups.
   # Cordon only: no drain; existing pods can still see a short interruption.
   window:

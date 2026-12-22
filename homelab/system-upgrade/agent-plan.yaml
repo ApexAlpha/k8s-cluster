@@ -5,6 +5,9 @@ metadata:
   namespace: system-upgrade
   labels:
     app.kubernetes.io/part-of: system-upgrade
+  annotations:
+    # Include both image references in the plan digest; see server-plan.yaml.
+    upgrade.cattle.io/digest: "spec.upgrade.image,spec.prepare.image"
 spec:
   concurrency: 1
   postCompleteDelay: "5m"
@@ -14,7 +17,8 @@ spec:
       - key: node-role.kubernetes.io/control-plane
         operator: DoesNotExist
   prepare:
-    image: rancher/k3s-upgrade@sha256:812332366a91e590e3ecd8ee9be179c5be8e22f15f8cba708c2d45f88249edd4
+    # Untagged on purpose; see server-plan.yaml.
+    image: rancher/k3s-upgrade
     args:
       - prepare
       - server-plan
@@ -22,7 +26,8 @@ spec:
   # Match server-plan: track stable after control-plane nodes complete.
   channel: https://update.k3s.io/v1-release/channels/stable
   upgrade:
-    image: rancher/k3s-upgrade@sha256:812332366a91e590e3ecd8ee9be179c5be8e22f15f8cba708c2d45f88249edd4
+    # Untagged on purpose; see server-plan.yaml.
+    image: rancher/k3s-upgrade
   # Nightly window after backups (see server-plan).
   window:
     days:

@@ -10,7 +10,11 @@ may trigger new rolling upgrades inside the maintenance window. Monitor for
 version-skew gaps if a node has been unavailable for multiple minor releases.
 Upgrade images must be **untagged** `rancher/k3s-upgrade`: the controller appends
 the channel's resolved version tag. A pinned image digest here can install the
-wrong binary or fail as a downgrade when the channel changes. The controller
+wrong binary or fail as a downgrade when the channel changes. Renovate is
+explicitly disabled for `rancher/k3s-upgrade` in `renovate.json` so digest
+pinning cannot reintroduce that bug. The Plans' `upgrade.cattle.io/digest`
+annotation includes the image reference in the plan hash, so changing the image
+reference (or the channel version) triggers the upgrade. The controller
 image itself is pinned separately. The job's kubectl helper is pinned to a
 Kubernetes 1.36 image, compatible with 1.36 and 1.37 API servers.
 

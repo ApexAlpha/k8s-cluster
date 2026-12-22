@@ -60,6 +60,16 @@
       ]
     },
     {
+      "description": "Keep system-upgrade Plans on the untagged rancher/k3s-upgrade image: SUC appends the channel-resolved version tag (digest pins install a mismatched binary)",
+      "enabled": false,
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "rancher/k3s-upgrade"
+      ]
+    },
+    {
       "description": "Pin digests for all Docker images including latest",
       "matchDatasources": [
         "docker"
