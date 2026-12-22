@@ -85,6 +85,7 @@ resources:
 
   # Admin - Wave 25
   - radar/application.yaml
+  - radar/pvc-backup-longhorn.yaml
   - trawl/application.yaml
   # - apps/plex.yaml
   - bentopdf/namespace.yaml
