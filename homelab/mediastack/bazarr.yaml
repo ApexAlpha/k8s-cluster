@@ -20,6 +20,7 @@ spec:
       annotations:
         backup.velero.io/backup-volumes-excludes: media
     spec:
+      runtimeClassName: gvisor
       tolerations:
         - key: "node.kubernetes.io/unreachable"
           operator: "Exists"

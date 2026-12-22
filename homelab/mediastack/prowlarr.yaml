@@ -18,6 +18,7 @@ spec:
       labels:
         app: prowlarr
     spec:
+      runtimeClassName: gvisor
       tolerations:
         - key: "node.kubernetes.io/unreachable"
           operator: "Exists"

@@ -33,6 +33,7 @@ spec:
       labels:
         app: profilarr-v2
     spec:
+      runtimeClassName: gvisor
       tolerations:
         - key: "node.kubernetes.io/unreachable"
           operator: "Exists"

@@ -113,7 +113,6 @@ spec:
               operator: In
               values:
                 - qbittorrent
-                - transmission
   policyTypes:
     - Egress
   egress:

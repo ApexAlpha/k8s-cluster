@@ -1051,7 +1051,6 @@ spec:
       - radarr-4k
       - sonarr
       - sonarr-4k
-      - transmission
       - prowlarr
       - bazarr
       - qbittorrent
@@ -1065,8 +1064,6 @@ spec:
       port: 7878
     - protocol: TCP
       port: 8989
-    - protocol: TCP
-      port: 9091
     - protocol: TCP
       port: 9696
     - protocol: TCP

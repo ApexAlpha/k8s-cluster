@@ -149,13 +149,6 @@ data:
               key: "{{HOMEPAGE_VAR_RADARR4K_KEY}}"
 
     - Downloads:
-        - Transmission:
-            icon: transmission
-            href: https://transmission.k8s.hu.ls
-            description: Torrent Client
-            widget:
-              type: transmission
-              url: http://transmission.media.svc
         - qBittorrent:
             icon: qbittorrent
             href: http://qbittorrent.k8s.hu.ls

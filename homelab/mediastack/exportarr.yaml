@@ -28,6 +28,7 @@ spec:
       labels:
         app: exportarr-sonarr
     spec:
+      runtimeClassName: gvisor
       imagePullSecrets:
         - name: ghcr-pull-secret
       containers:
@@ -95,6 +96,7 @@ spec:
       labels:
         app: exportarr-sonarr-4k
     spec:
+      runtimeClassName: gvisor
       imagePullSecrets:
         - name: ghcr-pull-secret
       containers:
@@ -162,6 +164,7 @@ spec:
       labels:
         app: exportarr-radarr
     spec:
+      runtimeClassName: gvisor
       imagePullSecrets:
         - name: ghcr-pull-secret
       containers:
@@ -229,6 +232,7 @@ spec:
       labels:
         app: exportarr-radarr-4k
     spec:
+      runtimeClassName: gvisor
       imagePullSecrets:
         - name: ghcr-pull-secret
       containers:
@@ -296,6 +300,7 @@ spec:
       labels:
         app: exportarr-prowlarr
     spec:
+      runtimeClassName: gvisor
       imagePullSecrets:
         - name: ghcr-pull-secret
       containers:
@@ -363,6 +368,7 @@ spec:
       labels:
         app: exportarr-bazarr
     spec:
+      runtimeClassName: gvisor
       imagePullSecrets:
         - name: ghcr-pull-secret
       containers:
