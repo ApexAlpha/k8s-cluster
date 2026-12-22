@@ -1,0 +1,145 @@
+# Verified one-shot copy Job for a local-path -> Longhorn storage cutover.
+#
+# Substitute EVERY placeholder before adding it to an app's kustomization:
+#   media      target namespace (the Job is namespace-scoped - the most common mistake)
+#   profilarr-v2            app slug, used for the Job name and the migration-for label
+#   k3s-home    kubernetes.io/hostname of the node that owns the local-path PV
+#   profilarr-v2-config-local   existing local-path PVC (mounted readOnly)
+#   profilarr-v2-config-longhorn   new Longhorn PVC (must be empty)
+#
+# Synchronisation: this Job runs in sync-wave 999, i.e. after the app has been stopped
+# (`replicas: 0`) and after the target PVC is Bound. Delete this file again in the cutover
+# commit: with automated self-heal a leftover Job is recreated and fails on
+# "Target must be empty".
+#
+# The verifier refuses an unsupported special file, a source that changed during the copy,
+# and any content/metadata mismatch, then prints one JSON line to the Job log:
+#   {"verified": true, "entries": N, "types": {...}, "file_bytes": N, "manifest_sha256": "..."}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: lh-copy-profilarr-v2
+  namespace: media
+  annotations:
+    argocd.argoproj.io/sync-wave: '999'
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app: longhorn-data-copy
+        migration-for: profilarr-v2
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: k3s-home
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: copy-and-verify
+          image: docker.io/library/python:3.12-slim@sha256:b18b261e1b4974b4f321451ad5251ded85abb22c2b8b262da527dda1d031ab30
+          imagePullPolicy: IfNotPresent
+          command:
+            - /usr/local/bin/python3
+            - -c
+            - |
+              import collections, hashlib, json, os, stat, subprocess
+              from pathlib import Path
+
+              source = Path('/source')
+              target = Path('/target')
+              assert not [p for p in target.iterdir() if p.name != 'lost+found'], 'Target must be empty'
+
+              def fail(e):
+                  raise e
+
+              def manifest(root):
+                  result = {}
+                  for parent, dirs, files in os.walk(root, followlinks=False, onerror=fail):
+                      if Path(parent) == root:
+                          dirs[:] = [d for d in dirs if d != 'lost+found']
+                      dirs.sort()
+                      files.sort()
+                      for name in dirs + files:
+                          p = Path(parent) / name
+                          s = p.lstat()
+                          item = {'mode': stat.S_IMODE(s.st_mode), 'uid': s.st_uid,
+                                  'gid': s.st_gid, 'mtime_ns': s.st_mtime_ns}
+                          if stat.S_ISREG(s.st_mode):
+                              h = hashlib.sha256()
+                              with p.open('rb') as f:
+                                  for chunk in iter(lambda: f.read(1024 * 1024), b''):
+                                      h.update(chunk)
+                              item.update(type='file', size=s.st_size, sha256=h.hexdigest())
+                          elif stat.S_ISDIR(s.st_mode):
+                              item['type'] = 'directory'
+                          elif stat.S_ISLNK(s.st_mode):
+                              item.update(type='symlink', target=os.readlink(p))
+                          else:
+                              raise RuntimeError('Unsupported special file; no copy performed')
+                          result[str(p.relative_to(root))] = item
+                  return result
+
+              before = manifest(source)
+              subprocess.run(['cp', '-a', '/source/.', '/target/'], check=True)
+              subprocess.run(['sync', '-f', '/target'], check=True)
+              after = manifest(target)
+
+              assert before == manifest(source), 'Source changed'
+              assert before == after, 'Copy content/metadata mismatch'
+              for attr in ['st_uid', 'st_gid', 'st_mode']:
+                  assert getattr(source.stat(), attr) == getattr(target.stat(), attr), 'Root metadata mismatch'
+
+              suffixes = {s: sum(1 for p, v in before.items()
+                                 if v['type'] == 'file' and p.endswith(s))
+                          for s in ['.torrent', '.fastresume', '.resume', '.db', '.sqlite', '.sqlite3']}
+              print(json.dumps({
+                  'verified': True,
+                  'entries': len(before),
+                  'types': dict(collections.Counter(x['type'] for x in before.values())),
+                  'file_bytes': sum(x.get('size', 0) for x in before.values()),
+                  'manifest_sha256': hashlib.sha256(json.dumps(before, sort_keys=True,
+                                                               separators=(',', ':')).encode()).hexdigest(),
+                  'known_state_file_counts': suffixes,
+                  'checks': ['content', 'ownership', 'mode', 'mtime', 'symlinks', 'source-stability'],
+              }, sort_keys=True), flush=True)
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: '1'
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - CHOWN
+                - DAC_OVERRIDE
+                - FOWNER
+                - FSETID
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: source
+              mountPath: /source
+              readOnly: true
+            - name: target
+              mountPath: /target
+      volumes:
+        - name: source
+          persistentVolumeClaim:
+            claimName: profilarr-v2-config-local
+            readOnly: true
+        - name: target
+          persistentVolumeClaim:
+            claimName: profilarr-v2-config-longhorn

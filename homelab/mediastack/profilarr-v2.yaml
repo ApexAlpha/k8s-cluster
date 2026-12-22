@@ -5,7 +5,7 @@ metadata:
   name: profilarr-v2-config-local
   namespace: media
   annotations:
-    argocd.argoproj.io/sync-options: SkipHealthCheck=true
+    argocd.argoproj.io/sync-options: SkipHealthCheck=true,Prune=false,Delete=false
 spec:
   accessModes:
     - ReadWriteOnce
@@ -22,7 +22,7 @@ metadata:
   labels:
     app: profilarr-v2
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: profilarr-v2
