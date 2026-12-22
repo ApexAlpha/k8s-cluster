@@ -22,7 +22,7 @@ metadata:
   labels:
     app: profilarr-v2
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app: profilarr-v2
@@ -128,7 +128,7 @@ spec:
       volumes:
         - name: config
           persistentVolumeClaim:
-            claimName: profilarr-v2-config-local
+            claimName: profilarr-v2-config-longhorn
 ---
 apiVersion: v1
 kind: Service
