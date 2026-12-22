@@ -2,10 +2,10 @@
 #
 # Substitute EVERY placeholder before adding it to an app's kustomization:
 #   radar      target namespace (the Job is namespace-scoped - the most common mistake)
-#   radar-backup            app slug, used for the Job name and the migration-for label
+#   radar-restore            app slug, used for the Job name and the migration-for label
 #   k3s-home    kubernetes.io/hostname of the node that owns the local-path PV
-#   radar   existing local-path PVC (mounted readOnly)
-#   radar-old-local-backup   new Longhorn PVC (must be empty)
+#   radar-old-local-backup   existing local-path PVC (mounted readOnly)
+#   radar   new Longhorn PVC (must be empty)
 #
 # Synchronisation: this Job runs in sync-wave 999, i.e. after the app has been stopped
 # (`replicas: 0`) and after the target PVC is Bound. Delete this file again in the cutover
@@ -18,7 +18,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: lh-copy-radar-backup
+  name: lh-copy-radar-restore
   namespace: radar
   annotations:
     argocd.argoproj.io/sync-wave: '999'
@@ -29,7 +29,7 @@ spec:
     metadata:
       labels:
         app: longhorn-data-copy
-        migration-for: radar-backup
+        migration-for: radar-restore
     spec:
       nodeSelector:
         kubernetes.io/hostname: k3s-home
@@ -138,8 +138,8 @@ spec:
       volumes:
         - name: source
           persistentVolumeClaim:
-            claimName: radar
+            claimName: radar-old-local-backup
             readOnly: true
         - name: target
           persistentVolumeClaim:
-            claimName: radar-old-local-backup
+            claimName: radar
