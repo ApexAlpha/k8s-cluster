@@ -1,6 +1,6 @@
 # Open issues / backlog
 
-Last updated: 2026-12-21 (after P2 batch, ingress netpols, PDBs, easy securityContexts, headlamp removal).
+Last updated: 2026-12-22 (media apps on gVisor + Transmission retired, orphaned PVC list, k3s stable fix).
 Status of the four P1 items from the review is in `docs/SECURITY-REVIEW-2026-12-21.md` / `docs/plans/2026-12-21-hardening-wave2.md`.
 
 ## P2 security hardening (remaining)
@@ -38,6 +38,13 @@ Status of the four P1 items from the review is in `docs/SECURITY-REVIEW-2026-12-
 
 - Host firewall proposal `docs/plans/2026-12-21-host-firewall-proposal.md` **not applied**: nodes have no `nft`/`iptables` binaries; needs packages installed + allowlist/admin-IP decisions + canary on k3s-home-2. Host listeners still include `ser2net` on `k3s-nuc:2001` and `rpcbind :111` on nodes.
 - Read-only SSH key `/root/.ssh/id_ed25519_hermes_ro` (user `hermes`) deployed on all 3 nodes with sudo allowlist; `jules` password rotation pending (user will change; writes currently via jules@192.168.1.228).
+
+## Orphaned PVCs (retained, unmounted)
+
+- Four deliberately retained unmounted claims: `media/transmission-config-longhorn` (1Gi Longhorn, retired
+  2026-12-22, owner asked to keep), plus the old local-path rollback claims `media/plex-config`,
+  `audiobookshelf/audiobookshelf-data-local`, `frigate/frigate-data` (all on `k3s-nuc`). Full table,
+  origin, cleanup gates and re-derive commands: `docs/ORPHANED-PVCS.md`.
 
 ## Repo / app loose ends
 
