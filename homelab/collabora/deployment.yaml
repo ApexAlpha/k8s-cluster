@@ -19,8 +19,6 @@ spec:
         runAsGroup: 1001
         seccompProfile:
           type: RuntimeDefault
-      nodeSelector:
-        kubernetes.io/hostname: k3s-home
       hostAliases:
         - ip: "192.168.1.245"
           hostnames:

@@ -69,8 +69,6 @@ spec:
       labels:
         app: trawl
     spec:
-      nodeSelector:
-        kubernetes.io/hostname: k3s-home
       imagePullSecrets:
         - name: ghcr-pull-secret
       # TRAWL supports a non-root runtime (UID/GID 1001). Keep the browser

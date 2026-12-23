@@ -21,8 +21,13 @@ spec:
       imagePullSecrets:
         - name: ghcr-pull-secret
       priorityClassName: dns-critical
-      nodeSelector:
-        kubernetes.io/hostname: k3s-home
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: blocky
+              topologyKey: kubernetes.io/hostname
       tolerations:
         - key: "node.kubernetes.io/unreachable"
           operator: "Exists"
@@ -94,8 +99,13 @@ spec:
       imagePullSecrets:
         - name: ghcr-pull-secret
       priorityClassName: dns-critical
-      nodeSelector:
-        kubernetes.io/hostname: k3s-nuc
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: blocky
+              topologyKey: kubernetes.io/hostname
       tolerations:
         - key: "node.kubernetes.io/unreachable"
           operator: "Exists"

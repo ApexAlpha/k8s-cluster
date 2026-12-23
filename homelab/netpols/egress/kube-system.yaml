@@ -53,6 +53,12 @@ spec:
         - ipBlock:
             cidr: 192.168.1.230/32
         - ipBlock:
+            cidr: 192.168.1.133/32
+        - ipBlock:
+            cidr: 192.168.1.135/32
+        - ipBlock:
+            cidr: 192.168.1.134/32
+        - ipBlock:
             cidr: 192.168.1.245/32
 ---
 apiVersion: networking.k8s.io/v1
@@ -166,6 +172,12 @@ spec:
             cidr: 192.168.1.203/32
         - ipBlock:
             cidr: 192.168.1.230/32
+        - ipBlock:
+            cidr: 192.168.1.133/32
+        - ipBlock:
+            cidr: 192.168.1.135/32
+        - ipBlock:
+            cidr: 192.168.1.134/32
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
