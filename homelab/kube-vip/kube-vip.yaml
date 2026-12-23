@@ -31,6 +31,8 @@ spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
       serviceAccountName: kube-vip
+      imagePullSecrets:
+        - name: ghcr-pull-secret
       containers:
         - name: kube-vip
           image: ghcr.io/kube-vip/kube-vip:v1.3.3
