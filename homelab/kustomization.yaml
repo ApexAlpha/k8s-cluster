@@ -13,6 +13,9 @@ resources:
   - default-sa-automount.yaml
   - gvisor-default/
 
+  # Kata Containers - Cloud Hypervisor microVM runtime on the three larger NUCs
+  - kata-deploy/application.yaml
+
 
   # MetalLB - Wave 4-5 (L2 LoadBalancer for LAN)
   - metallb/

@@ -1,0 +1,52 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kata-deploy
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/kata-containers/kata-deploy-charts
+    chart: kata-deploy
+    targetRevision: "4.5.0"
+    helm:
+      releaseName: kata-deploy
+      values: |
+        # Install only on the three larger NUCs; the 7 GB k3s-nuc-2 stays unconfigured.
+        deploymentMode: daemonset
+        k8sDistribution: k3s
+        image:
+          reference: quay.io/kata-containers/kata-deploy
+          tag: "4.5.0"
+        imagePullPolicy: IfNotPresent
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values:
+                        - k3s-nuc
+                        - k3s-nuc-3
+                        - k3s-nuc-4
+        shims:
+          disableAll: true
+          clh-runtime-rs:
+            enabled: true
+        runtimeClasses:
+          enabled: true
+          createDefault: false
+        node-feature-discovery:
+          enabled: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
