@@ -48,6 +48,8 @@ spec:
               value: "External"
             - name: RADARR__AUTH__REQUIRED
               value: "DisabledForLocalAddresses"
+            - name: RADARR__SERVER__ALLOWEDHOSTS
+              value: "radarr.k8s.hu.ls,radarr,radarr.media.svc,radarr.media.svc.cluster.local"
             # PostgreSQL configuration
             - name: RADARR__POSTGRES__HOST
               value: "postgres-shared-pooler.database.svc"

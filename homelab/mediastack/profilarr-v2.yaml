@@ -45,7 +45,7 @@ spec:
             - name: ORIGIN
               value: "https://profilarr.k8s.hu.ls"
             - name: AUTH
-              value: "on"
+              value: "off"
             - name: PARSER_HOST
               value: "localhost"
             - name: PARSER_PORT

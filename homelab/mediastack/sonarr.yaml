@@ -48,6 +48,8 @@ spec:
               value: "External"
             - name: SONARR__AUTH__REQUIRED
               value: "DisabledForLocalAddresses"
+            - name: SONARR__SERVER__ALLOWEDHOSTS
+              value: "sonarr.k8s.hu.ls,sonarr,sonarr.media.svc,sonarr.media.svc.cluster.local"
             # PostgreSQL configuration
             - name: SONARR__POSTGRES__HOST
               value: "postgres-shared-pooler.database.svc"

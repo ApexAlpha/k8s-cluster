@@ -46,6 +46,8 @@ spec:
               value: "External"
             - name: PROWLARR__AUTH__REQUIRED
               value: "DisabledForLocalAddresses"
+            - name: PROWLARR__SERVER__ALLOWEDHOSTS
+              value: "prowlarr.k8s.hu.ls,prowlarr,prowlarr.media.svc,prowlarr.media.svc.cluster.local"
             # PostgreSQL configuration
             - name: PROWLARR__POSTGRES__HOST
               value: "postgres-shared-pooler.database.svc"
