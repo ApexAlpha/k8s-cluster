@@ -178,6 +178,18 @@ spec:
             cidr: 192.168.1.135/32
         - ipBlock:
             cidr: 192.168.1.134/32
+        - ipBlock:
+            cidr: 10.42.0.0/32
+        - ipBlock:
+            cidr: 10.42.1.0/32
+        - ipBlock:
+            cidr: 10.42.2.0/32
+        - ipBlock:
+            cidr: 10.42.3.0/32
+        - ipBlock:
+            cidr: 10.42.4.0/32
+        - ipBlock:
+            cidr: 10.42.5.0/32
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
