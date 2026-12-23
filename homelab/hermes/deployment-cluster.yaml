@@ -41,6 +41,8 @@ spec:
           env:
             - name: HOME
               value: /opt/data
+            - name: PATH
+              value: /opt/data/.local/bin:/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
           ports:
             - name: webapp
               containerPort: 9119
