@@ -25,4 +25,4 @@ spec:
       jsonPatch:
         expression: >-
           [JSONPatch{op: "add", path: "/spec/runtimeClassName", value: "kata-clh-runtime-rs"},
-           JSONPatch{op: "add", path: "/spec/containers/0/command", value: ["/bin/bash", "-c", "echo cgroup_no_v1=all systemd.unified_cgroup_hierarchy=1 > /tmp/.kata-cmdline && mount --bind /tmp/.kata-cmdline /proc/cmdline && exec /usr/local/bin/uos-entrypoint.sh"]}]
+           JSONPatch{op: "add", path: "/spec/containers/0/command", value: ["/bin/bash", "-c", "echo cgroup_no_v1=all systemd.unified_cgroup_hierarchy=1 systemd.log_target=kmsg systemd.log_level=debug > /tmp/.kata-cmdline && mount --bind /tmp/.kata-cmdline /proc/cmdline && exec /usr/local/bin/uos-entrypoint.sh"]}]
