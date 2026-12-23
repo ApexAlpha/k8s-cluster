@@ -38,6 +38,8 @@ spec:
           disableAll: true
           clh-runtime-rs:
             enabled: true
+        defaultShim:
+          amd64: clh-runtime-rs
         runtimeClasses:
           enabled: true
           createDefault: false
