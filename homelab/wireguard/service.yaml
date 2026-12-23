@@ -3,18 +3,21 @@ kind: Service
 metadata:
   name: wg-easy
   namespace: wireguard
+  labels:
+    app: wg-easy
+  annotations:
+    metallb.io/loadBalancerIPs: 192.168.1.251
 spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector:
+    app: wg-easy
   ports:
-    - port: 51821
+    - name: wireguard
+      port: 51820
+      targetPort: 51820
+      protocol: UDP
+    - name: ui
+      port: 51821
       targetPort: 51821
----
-apiVersion: v1
-kind: Endpoints
-metadata:
-  name: wg-easy
-  namespace: wireguard
-subsets:
-  - addresses:
-      - ip: 192.168.1.232
-    ports:
-      - port: 51821
+      protocol: TCP

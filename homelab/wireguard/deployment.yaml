@@ -1,0 +1,133 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wg-easy
+  namespace: wireguard
+  labels:
+    app: wg-easy
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: wg-easy
+  template:
+    metadata:
+      labels:
+        app: wg-easy
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        sysctls:
+          - name: net.ipv4.ip_forward
+            value: "1"
+          - name: net.ipv4.conf.all.src_valid_mark
+            value: "1"
+      initContainers:
+        - name: seed-config
+          image: ghcr.io/wg-easy/wg-easy@sha256:5f26407fd2ede54df76d63304ef184576a6c1bb73f934a58a11abdd852fab549
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+          args:
+            - |
+              set -eu
+              mkdir -p /etc/wireguard
+              if [ ! -s /etc/wireguard/wg0.conf ]; then
+                cp /seed/wg0.conf /seed/wg0.json /etc/wireguard/
+                chmod 600 /etc/wireguard/wg0.conf /etc/wireguard/wg0.json
+                echo "seeded wg-easy config from sealed secret"
+              else
+                echo "wg-easy config already present on PVC"
+              fi
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: config
+              mountPath: /etc/wireguard
+            - name: seed
+              mountPath: /seed
+              readOnly: true
+      containers:
+        - name: wg-easy
+          image: ghcr.io/wg-easy/wg-easy@sha256:5f26407fd2ede54df76d63304ef184576a6c1bb73f934a58a11abdd852fab549
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          env:
+            - name: LANG
+              value: en
+            - name: WG_HOST
+              value: vpn.hu.ls
+            - name: WG_PORT
+              value: "51820"
+            - name: WG_DEFAULT_DNS
+              value: "192.168.1.253,192.168.1.254"
+            - name: WG_DEFAULT_ADDRESS
+              value: 10.8.0.x
+            - name: PASSWORD_HASH
+              valueFrom:
+                secretKeyRef:
+                  name: wg-easy-config
+                  key: password-hash
+          ports:
+            - name: wireguard
+              containerPort: 51820
+              protocol: UDP
+            - name: ui
+              containerPort: 51821
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - wg show | grep -q interface
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - wg show | grep -q interface
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/wireguard
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: wg-easy-data
+        - name: seed
+          secret:
+            secretName: wg-easy-config
+            defaultMode: 0400
+            items:
+              - key: wg0.conf
+                path: wg0.conf
+              - key: wg0.json
+                path: wg0.json
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30

@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hermes-cluster
+  namespace: hermes
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: "nc-maintenance-maintenance-errors@kubernetescrd"
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    # App-level OIDC on purpose (same as the existing hermes host); do not
+    # stack Authentik forwardAuth on top of it.
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - hermes-test.k8s.hu.ls
+      secretName: wildcard-k8s-hu-ls-tls
+  rules:
+    - host: hermes-test.k8s.hu.ls
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hermes-cluster
+                port:
+                  number: 9119

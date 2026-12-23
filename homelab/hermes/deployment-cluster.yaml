@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hermes-cluster
+  namespace: hermes
+  labels:
+    app: hermes-cluster
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: hermes-cluster
+  template:
+    metadata:
+      labels:
+        app: hermes-cluster
+    spec:
+      runtimeClassName: kata-clh-runtime-rs
+      enableServiceLinks: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - k3s-nuc-2
+      containers:
+        - name: hermes
+          image: nousresearch/hermes-agent:latest@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
+          imagePullPolicy: IfNotPresent
+          workingDir: /opt/data
+          args:
+            - gateway
+            - run
+          env:
+            - name: HOME
+              value: /opt/data
+          ports:
+            - name: webapp
+              containerPort: 9119
+              protocol: TCP
+            - name: api
+              containerPort: 8642
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          startupProbe:
+            tcpSocket:
+              port: 9119
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: 9119
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: 9119
+            periodSeconds: 30
+            failureThreshold: 5
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: hermes-data
