@@ -1,3 +1,5 @@
+> **Status: completed 2026-12-23.** `k3s-home` and `k3s-home-2` were retired from the cluster and stopped; etcd has 3 voters on physical NUCs (`k3s-nuc`, `k3s-nuc-3`, `k3s-nuc-4`), with `k3s-nuc-2` worker-only. This audit is historical; see `docs/INFRASTRUCTURE.md` for current topology.
+
 # Retiring k3s-home and k3s-home-2 — dependency audit
 
 Verified live 2026-12-22, before the bare-metal NUCs arrive. Both VMs are embedded-etcd servers and sit

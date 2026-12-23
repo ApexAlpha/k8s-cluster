@@ -20,7 +20,6 @@ spec:
   ipAddressPools:
     - lan-pool
   interfaces:
-    - ens18
     - enp89s0
     - eno1
     - enp100s0

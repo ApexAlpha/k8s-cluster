@@ -49,10 +49,6 @@ spec:
           port: 443
     - to:
         - ipBlock:
-            cidr: 192.168.1.228/32
-        - ipBlock:
-            cidr: 192.168.1.203/32
-        - ipBlock:
             cidr: 192.168.1.230/32
         - ipBlock:
             cidr: 192.168.1.133/32
@@ -98,10 +94,6 @@ spec:
     - Ingress
   ingress:
     - from:
-        - ipBlock:
-            cidr: 192.168.1.228/32
-        - ipBlock:
-            cidr: 192.168.1.203/32
         - ipBlock:
             cidr: 192.168.1.230/32
         - ipBlock:

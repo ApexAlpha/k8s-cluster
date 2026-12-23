@@ -1,6 +1,6 @@
 # Open issues / backlog
 
-Last updated: 2026-12-22 (media apps on gVisor + Transmission retired, orphaned PVC list, k3s stable fix).
+Last updated: 2026-12-23 (Proxmox VMs retired; four NUC cluster: 3 etcd voters + 1 worker; API VIP .241; metrics-server flannel netpol fix).
 Status of the four P1 items from the review is in `docs/SECURITY-REVIEW-2026-12-21.md` / `docs/plans/2026-12-21-hardening-wave2.md`.
 
 ## P2 security hardening (remaining)
@@ -37,20 +37,22 @@ Status of the four P1 items from the review is in `docs/SECURITY-REVIEW-2026-12-
 ## Host / firewall / SSH
 
 - Host firewall proposal `docs/plans/2026-12-21-host-firewall-proposal.md` **not applied**: nodes have no `nft`/`iptables` binaries; needs packages installed + allowlist/admin-IP decisions + canary on k3s-home-2. Host listeners still include `ser2net` on `k3s-nuc:2001` and `rpcbind :111` on nodes.
-- Read-only SSH key `/root/.ssh/id_ed25519_hermes_ro` (user `hermes`) deployed on all 3 nodes with sudo allowlist; `jules` password rotation pending (user will change; writes currently via jules@192.168.1.228).
+- Read-only SSH key `/root/.ssh/id_ed25519_hermes_ro` (user `hermes`) deployed on NUC nodes with sudo allowlist; `jules` password rotation pending. The old `k3s-home` VM (also the previous GitOps SSH control-plane checkout) is retired; GitHub `main` remains authoritative and the checkout was archived.
 
 ## Orphaned PVCs (retained, unmounted)
 
-- Six deliberately retained unmounted claims: `media/transmission-config-longhorn` (1Gi Longhorn, retired
-  2026-12-22, owner asked to keep), the old local-path rollback claims `media/plex-config`,
-  `audiobookshelf/audiobookshelf-data-local`, `frigate/frigate-data` (all on `k3s-nuc`), plus the two
-  claims added by the 2026-12-22 migrations: `media/profilarr-v2-config-local` (local-path on `k3s-home`)
-  and `radar/radar-old-local-backup` (2Gi Longhorn snapshot of the old radar SQLite timeline). Full
-  table, origin, cleanup gates and re-derive commands: `docs/ORPHANED-PVCS.md`.
-- **Local-path retirements done 2026-12-22:** `profilarr-v2` and `radar` now use Longhorn claims; the
-  only active local-path workloads on the soon-to-retire VMs are CNPG `postgres-shared-1` (`k3s-home`,
-  the current primary) and `postgres-shared-3` (`k3s-home-2`). See
-  `docs/plans/2026-12-22-retiring-vm-nodes-audit.md`.
+- Five deliberately retained unmounted claims: `media/transmission-config-longhorn` (1Gi Longhorn, retired
+  2026-12-22, owner asked to keep), the three old local-path rollback claims `media/plex-config`,
+  `audiobookshelf/audiobookshelf-data-local`, `frigate/frigate-data` (all on `k3s-nuc`), and
+  `radar/radar-old-local-backup` (2Gi Longhorn snapshot of the old radar SQLite timeline). Full table,
+  origin, cleanup gates and re-derive commands: `docs/ORPHANED-PVCS.md`.
+- **2026-12-23:** `media/profilarr-v2-config-local` (local-path on `k3s-home`) was archived to
+  `/mnt/HDD_ZFS/nas_backup/profilarr-v2-config-local-20261223.tar.gz` (SHA-256
+  `6aad365e…af7fa79b`) and its claim/PV were removed; `media/profilarr-v2-config-longhorn` is active.
+  Both VMs are retired; CNPG instances and local-path PVs now live only on the NUCs.
+- **NetworkPolicy fix 2026-12-23:** `kube-system/allow-from-nodes` now includes the node flannel `/32`
+  source IPs (`10.42.0.0/32`–`10.42.5.0/32`) in addition to LAN node IPs, fixing metrics-server
+  aggregation across API servers after the move off `k3s-home`.
 
 ## Repo / app loose ends
 
