@@ -1,0 +1,14 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: unifi-os-kata
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  policyName: unifi-os-kata
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: ["unifi"]

@@ -12,6 +12,7 @@ resources:
   - runtimeclasses/
   - default-sa-automount.yaml
   - gvisor-default/
+  - kata-default/
 
   # Kata Containers - Cloud Hypervisor microVM runtime on the three larger NUCs
   - kata-deploy/application.yaml

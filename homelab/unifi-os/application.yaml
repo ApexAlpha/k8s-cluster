@@ -42,8 +42,9 @@ spec:
             annotations:
               argocd.argoproj.io/sync-options: Prune=false
               argocd.argoproj.io/compare-options: IgnoreExtraneous
+        # Kata guests have their own writable cgroup2; do not mount the host cgroup tree.
         cgroupHostPath:
-          enabled: true
+          enabled: false
           path: /sys/fs/cgroup
         service:
           type: LoadBalancer
