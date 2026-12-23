@@ -23,4 +23,6 @@ spec:
   mutations:
     - patchType: JSONPatch
       jsonPatch:
-        expression: '[JSONPatch{op: "add", path: "/spec/runtimeClassName", value: "kata-clh-runtime-rs"}]'
+        expression: >-
+          [JSONPatch{op: "add", path: "/spec/runtimeClassName", value: "kata-clh-runtime-rs"},
+           JSONPatch{op: "add", path: "/spec/containers/0/command", value: ["/bin/bash", "-c", "echo cgroup_no_v1=all systemd.unified_cgroup_hierarchy=1 > /tmp/.kata-cmdline && mount --bind /tmp/.kata-cmdline /proc/cmdline && exec /usr/local/bin/uos-entrypoint.sh"]}]
