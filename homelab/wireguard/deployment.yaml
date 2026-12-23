@@ -105,10 +105,21 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /etc/wireguard
+            - name: wg-quick-wrapper
+              mountPath: /usr/local/bin/wg-quick
+              subPath: wg-quick
+              readOnly: true
       volumes:
         - name: config
           persistentVolumeClaim:
             claimName: wg-easy-data
+        - name: wg-quick-wrapper
+          configMap:
+            name: wg-quick-wrapper
+            defaultMode: 0755
+            items:
+              - key: wg-quick
+                path: wg-quick
         - name: seed
           secret:
             secretName: wg-easy-config

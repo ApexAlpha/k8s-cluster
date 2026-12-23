@@ -4,6 +4,7 @@ resources:
   - namespace.yaml
   - pvc.yaml
   - wg-easy-config-sealed.yaml
+  - wg-quick-wrapper.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml
