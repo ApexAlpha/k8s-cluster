@@ -8,7 +8,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "4"
 spec:
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -41,8 +41,6 @@ spec:
           env:
             - name: HOME
               value: /opt/data
-            - name: HERMES_DASHBOARD
-              value: "1"
           ports:
             - name: webapp
               containerPort: 9119
