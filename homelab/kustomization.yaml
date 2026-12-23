@@ -81,6 +81,7 @@ resources:
   - kured/application.yaml    # nightly node reboots after the OS/k3s windows
 
   # Network
+  - kube-vip/application.yaml
   - wireguard/application.yaml
 
   # Admin - Wave 25

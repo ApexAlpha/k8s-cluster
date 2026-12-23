@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# NOTE: application.yaml is intentionally NOT listed here — the
+# root-homelab app (homelab/kustomization.yaml) owns the kube-vip
+# Application CR. Same pattern as kured/system-upgrade.
+
+resources:
+  - rbac.yaml
+  - kube-vip.yaml
