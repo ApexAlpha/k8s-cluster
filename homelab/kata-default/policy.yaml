@@ -21,6 +21,12 @@ spec:
         object.metadata.labels['app.kubernetes.io/name'] == 'unifi-os-server' &&
         !has(object.spec.runtimeClassName)
   mutations:
+    # UniFi OS runs systemd as PID 1 inside the container. Under Kata:
+    # 1) the guest kernel cmdline carries systemd.unit=kata-containers.target; bind a neutral
+    #    /proc/cmdline before the entrypoint so UOS systemd boots its own sysready.target.
+    # 2) /sbin/ubnt-tools reads /sys/devices/virtual/net/eth0/address, which does not exist in
+    #    the Kata guest; point it at /sys/class/net/eth0 so unifi-core gets a valid board serial.
+    # The chart exposes no runtimeClassName, so this policy also adds the Kata handler.
     - patchType: JSONPatch
       jsonPatch:
         expression: >-
