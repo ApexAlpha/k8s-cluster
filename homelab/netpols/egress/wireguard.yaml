@@ -69,3 +69,40 @@ spec:
               - 172.16.0.0/12
               - 127.0.0.0/8
               - 169.254.0.0/16
+---
+# MetalLB VIPs DNAT to pod IPs before kube-router evaluates egress policy, so the
+# ipBlock allow above cannot match them. Allow the VIP backends VPN clients need:
+# Blocky DNS (.253/.254) and Traefik ingress (.245, all *.k8s.hu.ls apps).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-wireguard-service-egress
+  namespace: wireguard
+spec:
+  podSelector:
+    matchLabels:
+      app: wg-easy
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: blocky
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443
