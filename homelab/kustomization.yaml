@@ -34,6 +34,7 @@ resources:
   # Storage - Wave 14-17 (after databases)
   - garage/application.yaml         # Wave 14: Garage namespace, services, ingress
   - longhorn/application.yaml       # Wave 14: Longhorn distributed block storage + UI (replica=2)
+  - nfs-zyxel/application.yaml      # Wave 14: static NFS PV/StorageClass for the Zyxel NAS542
 
   #Ingress
   - traefik/

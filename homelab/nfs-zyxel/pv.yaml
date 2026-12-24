@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: nfs-zyxel-nas
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  capacity:
+    storage: 8Ti
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-zyxel-nas
+  mountOptions:
+    - vers=3
+    - proto=tcp
+    - hard
+    - resvport
+    - nolock
+    - noatime
+    - rsize=1048576
+    - wsize=1048576
+  nfs:
+    server: 192.168.1.136
+    path: /i-data/71a461ba/nfs/NFS_NAS
