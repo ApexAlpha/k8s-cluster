@@ -15,20 +15,9 @@ spec:
   tls:
     - hosts:
         - hermes.k8s.hu.ls
-        - hermes-test.k8s.hu.ls
       secretName: wildcard-k8s-hu-ls-tls
   rules:
     - host: hermes.k8s.hu.ls
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: hermes-cluster
-                port:
-                  number: 9119
-    - host: hermes-test.k8s.hu.ls
       http:
         paths:
           - path: /
