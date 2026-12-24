@@ -4,9 +4,6 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - pvc.yaml
-  - service.yaml
-  - endpoints.yaml
-  - ingress.yaml
   - service-cluster.yaml
   - deployment-cluster.yaml
   - ingress-cluster.yaml
