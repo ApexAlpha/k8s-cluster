@@ -32,7 +32,7 @@ spec:
                       - k3s-nuc-2
       containers:
         - name: hermes
-          image: nousresearch/hermes-agent:latest@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
+          image: nousresearch/hermes-agent:latest@sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
           imagePullPolicy: IfNotPresent
           workingDir: /opt/data
           args:
