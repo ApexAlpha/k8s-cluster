@@ -5,8 +5,8 @@ Status of the four P1 items from the review is in `docs/SECURITY-REVIEW-2026-12-
 
 ## P2 security hardening (remaining)
 
-- **#10 PSA labels** — 2026-12-27 wave: `hister`, `lea-louke`, `nc-maintenance`, `shelfmark` get `enforce/audit/warn: restricted` via their `namespace.yaml` in git (all four verified restricted-compliant: non-root uids 65532/10001/101, APE false, drop ALL, seccomp RuntimeDefault; hister/lea-louke/nc-maintenance already on gVisor). `radar` gets the same via `kubectl label` (chart-source app, no namespace manifest in git — ArgoCD `CreateNamespace=true` creates it bare). `emhass` gets `enforce: baseline` + `audit/warn: restricted` (parked at 0 replicas; deployment still runs as root — see #11).
-  Still unlabelled: `cluster-backup`, `collabora`, `longhorn-system` (privileged infra — keep documented exceptions).
+- **#10 PSA labels** — 2026-12-27 wave: `hister`, `lea-louke`, `nc-maintenance`, `shelfmark` get `enforce/audit/warn: restricted` via their `namespace.yaml` in git (all four verified restricted-compliant: non-root uids 65532/10001/101, APE false, drop ALL, seccomp RuntimeDefault; hister/lea-louke/nc-maintenance already on gVisor). `radar`: label **deferred** (owner, 2026-12-27) — chart-source app, no namespace manifest in git; ArgoCD `CreateNamespace=true` creates the ns bare, so a git-native label would need a multi-source or sibling namespace app (not built). `emhass` gets `enforce: baseline` + `audit/warn: restricted` (parked at 0 replicas; deployment still runs as root — see #11).
+  Still unlabelled: `radar` (deferred), `cluster-backup`, `collabora`, `longhorn-system` (privileged infra — keep documented exceptions).
   Enforce `privileged` currently on: `frigate`, `home-assistant`, `media`, `metallb-system`, `system-upgrade`, `trawl`, `velero`, `unifi` (plus kube-* system namespaces).
   Gap: namespace labels for the ~20 older namespaces exist only in-cluster, not in git — fold them into each app's `namespace.yaml` when those apps are next touched.
 - **#11 securityContext fields** — **done (easy batch):**
