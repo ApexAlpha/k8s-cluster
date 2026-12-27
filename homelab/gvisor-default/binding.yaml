@@ -9,4 +9,4 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: ["nextcloud", "radar"]
+          values: ["nextcloud", "radar", "authentik"]

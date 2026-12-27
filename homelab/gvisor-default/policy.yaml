@@ -16,7 +16,7 @@ spec:
       expression: >-
         has(object.metadata.labels) &&
         'app.kubernetes.io/name' in object.metadata.labels &&
-        object.metadata.labels['app.kubernetes.io/name'] in ['nextcloud', 'radar'] &&
+        object.metadata.labels['app.kubernetes.io/name'] in ['nextcloud', 'radar', 'authentik'] &&
         !has(object.spec.runtimeClassName) &&
         !(has(object.spec.hostNetwork) && object.spec.hostNetwork) &&
         !(has(object.spec.hostPID) && object.spec.hostPID) &&
