@@ -1,0 +1,9 @@
+# gVisor canary for blocky-home (2026-12-27).
+# blocky-home serves home-LAN clients (MetalLB 192.168.1.254); the k3s nodes
+# resolve via Quad9 directly, so cluster DNS is unaffected either way.
+# RollingUpdate + the :53 readiness probe keep the old pod until the new one
+# is Ready, so no DNS gap is expected. Rollback: delete this file and its
+# entry in kustomization.yaml (ArgoCD self-heals back to runc).
+- op: add
+  path: /spec/template/spec/runtimeClassName
+  value: gvisor
