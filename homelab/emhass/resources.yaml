@@ -51,7 +51,9 @@ metadata:
   name: emhass
   namespace: emhass
 spec:
-  replicas: 1
+  # Parked 2026-12-27: not actually used (whole-house energy steering was too
+  # big a project to take on). Manifests kept in git for possible reuse.
+  replicas: 0
   strategy:
     type: Recreate
   selector:
