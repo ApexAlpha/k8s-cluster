@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - pvc-longhorn.yaml
+  - nad-lan.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml

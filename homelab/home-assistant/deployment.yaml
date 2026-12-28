@@ -18,18 +18,25 @@ spec:
     metadata:
       labels:
         app: home-assistant
+      annotations:
+        # Multus secondary interface: net1 = macvlan on the LAN, static
+        # 192.168.1.180 (see nad-lan.yaml). eth0 stays on the cluster CNI.
+        k8s.v1.cni.cncf.io/networks: lan
     spec:
       imagePullSecrets:
         - name: ghcr-pull-secret
-      # hostNetwork gives HA access to mDNS, device discovery, and local LAN
-      hostNetwork: true
-      # Pin to nuc-4: a hostNetwork pod takes the node's IP, and hardcoded LAN
-      # clients expect 192.168.1.134. Trade-off: nuc-4 down = HA unschedulable
-      # until it returns. Added 2026-12-28 after the Kata canary rollout moved
-      # the IP around (.134 -> .230 -> .135).
+      # Kata/CLH + Multus macvlan (2026-12-28): HA runs in a VM boundary while
+      # keeping LAN discovery. hostNetwork is unsupported on Kata
+      # (kata-containers/runtime#507, 2018; Limitations.md at 4.5.0 GA), so the
+      # macvlan NAD replaces it. The nuc-4 pin is structurally gone: the static
+      # LAN IP + MAC follow the pod to any node.
+      # Rollback: revert this commit (runc + hostNetwork + dnsPolicy
+      # ClusterFirstWithHostNet + nuc-4 pin + 1Gi limit).
+      runtimeClassName: kata-clh-runtime-rs
+      # Canary node first (SSH-accessible, NIC enp89s0). Remove this nodeSelector
+      # once the migration is verified; the NAD's static IP is node-agnostic.
       nodeSelector:
-        kubernetes.io/hostname: k3s-nuc-4
-      dnsPolicy: ClusterFirstWithHostNet
+        kubernetes.io/hostname: k3s-nuc
       tolerations:
         - key: "node.kubernetes.io/unreachable"
           operator: "Exists"
@@ -60,7 +67,8 @@ spec:
               memory: 256Mi
             limits:
               cpu: "2"
-              memory: 1Gi
+              # 1.5Gi: Kata guest + page cache headroom (1Gi was the runc value)
+              memory: 1.5Gi
           startupProbe:
             httpGet:
               path: /
