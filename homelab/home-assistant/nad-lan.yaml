@@ -16,7 +16,8 @@
 #     224.0.0.0/4 multicast group for mDNS/SSDP) uses net1 directly.
 #   - Static IPAM (stateless): the IP follows the pod definition to any node.
 #     192.168.1.180 chosen free from the 2026-12-28 LAN sweep. MAC pinned
-#     (02:c0:a8:01:b4 = hex of .180, locally administered) for stable ARP.
+#     (02:00:c0:a8:01:b4 = 02 local bit + 00 + hex of 192.168.1.180) for
+#     stable ARP/switch behaviour.
 #   - Clients that hardcoded http://192.168.1.134 (the old hostNetwork IP =
 #     the k3s-nuc-4 node IP) must move to 192.168.1.180, the MetalLB address
 #     192.168.1.250, or the ingress hostname.
@@ -34,7 +35,7 @@ spec:
     "name": "lan-macvlan",
     "type": "macvlan",
     "mode": "bridge",
-    "mac": "02:c0:a8:01:b4",
+    "mac": "02:00:c0:a8:01:b4",
     "ipam": {
       "type": "static",
       "addresses": [
