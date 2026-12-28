@@ -55,6 +55,11 @@ spec:
         - ipBlock:
             cidr: 192.168.1.134/32
         - ipBlock:
+            # Home Assistant macvlan (net1) LAN address since the 2026-12-28
+            # Kata+Multus migration; replaces the old hostNetwork .134 target
+            # for LAN-side reachability. .134 stays: it is nuc-4's node IP.
+            cidr: 192.168.1.180/32
+        - ipBlock:
             cidr: 192.168.1.245/32
 ---
 apiVersion: networking.k8s.io/v1
