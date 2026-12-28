@@ -21,11 +21,6 @@ spec:
     spec:
       imagePullSecrets:
         - name: ghcr-pull-secret
-      # Kata (Cloud Hypervisor VM): contains kernel/runtime escapes from the
-      # in-process custom components (auth_oidc, hermes_conversation, etc.)
-      # inside the guest — node root needs a second virtio/CLH escape.
-      # Rollback: remove this line (back to runc). Added 2026-12-28.
-      runtimeClassName: kata-clh-runtime-rs
       # hostNetwork gives HA access to mDNS, device discovery, and local LAN
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
@@ -59,10 +54,7 @@ spec:
               memory: 256Mi
             limits:
               cpu: "2"
-              # 1.5Gi for the Kata guest: podFixed overhead 130Mi + guest kernel
-              # and page cache; HA working set alone is ~630Mi. Limits don't
-              # affect scheduling. Added with the Kata migration 2026-12-28.
-              memory: 1.5Gi
+              memory: 1Gi
           startupProbe:
             httpGet:
               path: /
