@@ -33,10 +33,16 @@ spec:
       # Rollback: revert this commit (runc + hostNetwork + dnsPolicy
       # ClusterFirstWithHostNet + nuc-4 pin + 1Gi limit).
       runtimeClassName: kata-clh-runtime-rs
-      # Canary node first (SSH-accessible, NIC enp89s0). Remove this nodeSelector
-      # once the migration is verified; the NAD's static IP is node-agnostic.
+      # Canary node: k3s-nuc-4. NOT k3s-nuc: the DSMR integration endpoint
+      # (192.168.1.230:2001) is the k3s-nuc node IP, and a macvlan child can
+      # never reach its parent's IP (no hairpin to the parent interface) -
+      # observed 2026-12-28 as EHOSTUNREACH when the canary ran on k3s-nuc.
+      # On nuc-4 the endpoint is remote and reachable via net1. The NAD's
+      # static IP/MAC are node-agnostic (macvlan master auto-detected), and
+      # the Longhorn volume is local to nuc-4, so this also avoids a
+      # cross-node volume move.
       nodeSelector:
-        kubernetes.io/hostname: k3s-nuc
+        kubernetes.io/hostname: k3s-nuc-4
       tolerations:
         - key: "node.kubernetes.io/unreachable"
           operator: "Exists"
