@@ -102,6 +102,38 @@ spec:
         - ipBlock:
             cidr: 192.168.1.0/24
 ---
+# Egress for the cni-plugins-installer DaemonSet (homelab/multus): it must
+# download containernetworking/plugins v1.10.0 from github.com on first run
+# and after any k3s re-extract of /var/lib/rancher/k3s/data/cni. Mirrors the
+# allow-internet-https pattern used per-namespace elsewhere (argocd etc.).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-internet-https-cni-installer
+  namespace: kube-system
+spec:
+  podSelector:
+    matchLabels:
+      app: cni-plugins-installer
+  policyTypes:
+    - Egress
+  egress:
+    - ports:
+        - protocol: TCP
+          port: 443
+      to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 10.42.0.0/16
+              - 10.43.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
