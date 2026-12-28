@@ -1,0 +1,88 @@
+# CNI plugin binaries for Multus NetworkAttachmentDefinitions.
+#
+# containerd's bin_dirs on k3s is /var/lib/rancher/k3s/data/cni, which ships
+# only the k3s-owned plugins (flannel, portmap, bandwidth, host-local, ...).
+# macvlan and static - required by homelab/home-assistant/nad-lan.yaml - are
+# missing, so every node needs them installed. k3s re-extracts its own plugins
+# into that directory on upgrades/restarts and may drop binaries it does not
+# own, so this DaemonSet installs once and then watchdog-reinstalls every 5 min.
+#
+# Plugins: containernetworking/plugins v1.10.0 (latest as of 2026-12-28),
+# checksum-pinned. Image: alpine (busybox wget + https + tar + sha256sum).
+#
+# Rollback: remove this DaemonSet; the binaries in /var/lib/rancher/k3s/data/cni
+# are inert without a NetworkAttachmentDefinition referencing them.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: cni-plugins-installer
+  namespace: kube-system
+  labels:
+    tier: node
+    app: cni-plugins-installer
+spec:
+  selector:
+    matchLabels:
+      app: cni-plugins-installer
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        tier: node
+        app: cni-plugins-installer
+    spec:
+      tolerations:
+      - operator: Exists
+        effect: NoSchedule
+      - operator: Exists
+        effect: NoExecute
+      containers:
+        - name: install
+          image: alpine:3.20
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              TGZ=cni-plugins-linux-amd64-v1.10.0.tgz
+              URL=https://github.com/containernetworking/plugins/releases/download/v1.10.0/$TGZ
+              SHA=ce8603d6a1bd448efba5bd6dc44f38dce349f821aa57e1bb354b52628ebf1853
+              install_binaries() {
+                cd /tmp
+                wget -q "$URL" -O "$TGZ"
+                echo "$SHA  $TGZ" | sha256sum -c -
+                tar -xzf "$TGZ" -C /tmp macvlan static
+                install -m 0755 /tmp/macvlan /host-cni-bin/macvlan
+                install -m 0755 /tmp/static /host-cni-bin/static
+                rm -f /tmp/macvlan /tmp/static "$TGZ"
+                echo "cni-plugins v1.10.0: macvlan + static installed"
+              }
+              install_binaries
+              # Watchdog: k3s may re-extract /var/lib/rancher/k3s/data/cni on
+              # upgrades/restarts and drop binaries it does not own.
+              while true; do
+                sleep 300
+                if [ ! -x /host-cni-bin/macvlan ] || [ ! -x /host-cni-bin/static ]; then
+                  echo "macvlan/static missing - re-installing"
+                  install_binaries || echo "re-install failed (will retry in 5 min)"
+                fi
+              done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            privileged: false
+          volumeMounts:
+            - name: cni-bin
+              mountPath: /host-cni-bin
+      volumes:
+        - name: cni-bin
+          hostPath:
+            path: /var/lib/rancher/k3s/data/cni
+            type: Directory

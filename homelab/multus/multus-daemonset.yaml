@@ -1,0 +1,215 @@
+# Multus CNI (thin mode) - secondary network interfaces for pods.
+#
+# Why: Home Assistant on Kata/CLH needs a LAN-facing NIC to keep mDNS/SSDP
+# discovery. Kata rejects hostNetwork outright (kata-containers/runtime#507,
+# 2018; still listed in Limitations.md at 4.5.0 GA), so the pod gets eth0 from
+# the cluster CNI (flannel) plus net1 from a macvlan NetworkAttachmentDefinition
+# (homelab/home-assistant/nad-lan.yaml). Kata attaches macvlan secondaries at
+# sandbox create (kata-containers PR #8334).
+#
+# k3s-specific adaptations vs upstream deployments/multus-daemonset.yml v4.3.2
+# (verified against k3s v1.37.4+k3s1 on 2026-12-28):
+#   - CNI conf dir hostPath: /var/lib/rancher/k3s/agent/etc/cni/net.d. That is
+#     where k3s writes the live 10-flannel.conflist and what containerd reads
+#     (conf_dir). /etc/cni/net.d only holds a stale 05-cilium.conflist from
+#     Aug 2025 that nothing reads.
+#   - CNI bin dir hostPath: /var/lib/rancher/k3s/data/cni. That is containerd's
+#     bin_dirs (verified via the kubelet configz proxy). The container-side
+#     mount path stays /host/opt/cni/bin so install_multus' default --dest-dir
+#     works unchanged.
+#   - --multus-kubeconfig-file-host: host path of the kubeconfig the entrypoint
+#     writes through the mount; the multus binary (invoked by containerd's CNI
+#     shim on the host) reads it from there.
+#   - The upstream ConfigMap with the hand-written flannel delegate is dropped:
+#     with --multus-conf-file=auto the entrypoint derives the delegate verbatim
+#     from the live master config (10-flannel.conflist: flannel + portmap +
+#     bandwidth, cniVersion 1.0.0) and writes it as 00-multus.conflist, which
+#     sorts ahead of the master. The stale upstream delegate (cniVersion 0.3.1,
+#     no forceAddress, no bandwidth) would silently change eth0 behaviour.
+#   - Image pinned to v4.3.2 instead of :snapshot (upstream default).
+#
+# Rollback (in this order):
+#   1. On every node: rm -f /var/lib/rancher/k3s/agent/etc/cni/net.d/00-multus.conflist
+#      (containerd falls back to 10-flannel.conflist for newly created sandboxes)
+#   2. Remove the multus/ entry from homelab/kustomization.yaml (or
+#      `argocd app delete multus`). Running pods are unaffected; CNI config is
+#      only read at sandbox creation.
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: network-attachment-definitions.k8s.cni.cncf.io
+spec:
+  group: k8s.cni.cncf.io
+  scope: Namespaced
+  names:
+    plural: network-attachment-definitions
+    singular: network-attachment-definition
+    kind: NetworkAttachmentDefinition
+    shortNames:
+      - net-attach-def
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          description: |
+            NetworkAttachmentDefinition object is a specification of a network using
+            a CNI plugin (or a chain of multiple CNI plugins).
+          type: object
+          properties:
+            spec:
+              description: |
+                The spec contains:
+                - CNI network name
+                - type of the CNI plugin
+              type: object
+              properties:
+                config:
+                  type: string
+                raw:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+---
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: multus
+rules:
+  - apiGroups: ["k8s.cni.cncf.io"]
+    resources:
+      - '*'
+    verbs:
+      - '*'
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+      - pods/status
+    verbs:
+      - get
+      - list
+      - update
+      - watch
+  - apiGroups:
+      - "resource.k8s.io"
+    resources:
+      - resourceclaims
+      - resourceclaims/status
+      - resourceslices
+    verbs:
+      - get
+      - list
+  - apiGroups:
+      - ""
+      - events.k8s.io
+    resources:
+      - events
+    verbs:
+      - create
+      - patch
+      - update
+---
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: multus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: multus
+subjects:
+- kind: ServiceAccount
+  name: multus
+  namespace: kube-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: multus
+  namespace: kube-system
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: kube-multus-ds
+  namespace: kube-system
+  labels:
+    tier: node
+    app: multus
+spec:
+  selector:
+    matchLabels:
+      app: multus
+  template:
+    metadata:
+      labels:
+        tier: node
+        app: multus
+        name: kube-multus
+    spec:
+      hostNetwork: true
+      tolerations:
+      - operator: Exists
+        effect: NoSchedule
+      - operator: Exists
+        effect: NoExecute
+      serviceAccountName: multus
+      # CNI must come up before anything else on the node; keep it schedulable
+      # under node pressure like the other node-critical add-ons.
+      priorityClassName: system-node-critical
+      containers:
+      - name: kube-multus
+        image: ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.2
+        command: ["/thin_entrypoint"]
+        args:
+        - "--multus-conf-file=auto"
+        - "--multus-autoconfig-dir=/host/etc/cni/net.d"
+        - "--cni-conf-dir=/host/etc/cni/net.d"
+        - "--multus-kubeconfig-file-host=/var/lib/rancher/k3s/agent/etc/cni/net.d/multus.d/multus.kubeconfig"
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "50Mi"
+          limits:
+            cpu: "100m"
+            memory: "50Mi"
+        securityContext:
+          privileged: true
+        terminationMessagePolicy: FallbackToLogsOnError
+        volumeMounts:
+        - name: cni
+          mountPath: /host/etc/cni/net.d
+        - name: cnibin
+          mountPath: /host/opt/cni/bin
+      initContainers:
+        - name: install-multus-binary
+          image: ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.2
+          command: ["/install_multus"]
+          args:
+            - "--type"
+            - "thin"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "50Mi"
+            limits:
+              cpu: "100m"
+              memory: "50Mi"
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: cnibin
+              mountPath: /host/opt/cni/bin
+              mountPropagation: Bidirectional
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: cni
+          hostPath:
+            path: /var/lib/rancher/k3s/agent/etc/cni/net.d
+            type: Directory
+        - name: cnibin
+          hostPath:
+            path: /var/lib/rancher/k3s/data/cni
+            type: Directory
