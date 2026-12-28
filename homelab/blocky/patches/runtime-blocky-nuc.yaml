@@ -1,0 +1,8 @@
+# gVisor for blocky-nuc (2026-12-28) — second blocky instance, same profile as
+# blocky-home (on gVisor since the 2026-12-27 canary, stable). blocky-nuc is the
+# DNS fallback; RollingUpdate + the :53 readiness probe keep the old pod until
+# the new one is Ready, so no DNS gap is expected.
+# Rollback: delete this file and its entry in kustomization.yaml (ArgoCD self-heals back to runc).
+- op: add
+  path: /spec/template/spec/runtimeClassName
+  value: gvisor

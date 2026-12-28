@@ -23,6 +23,10 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
+      # gVisor (2026-12-28): companion cache/queue for trawl (which runs in Kata);
+      # emptyDir data, RollingUpdate keeps the old pod until the new one is Ready.
+      # Rollback: remove this line.
+      runtimeClassName: gvisor
       containers:
         - name: redis
           image: redis:8.12-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2

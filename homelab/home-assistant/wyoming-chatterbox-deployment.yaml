@@ -25,6 +25,10 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      # gVisor (2026-12-28): pure userspace TTS client (TCP to the OpenAI-compatible
+      # server on 192.168.1.240); no devices, no host deps. Recreate strategy = brief
+      # TTS gap on rollout. Rollback: remove this line.
+      runtimeClassName: gvisor
       nodeSelector:
         kubernetes.io/hostname: k3s-nuc
       imagePullSecrets:
