@@ -13,10 +13,24 @@ spec:
         resources: ["pods"]
   matchConditions:
     - name: gvisor-default-eligible
+      # Eligibility (restructured 2026-12-28): default-by-label for the bound
+      # namespaces' core apps (app.kubernetes.io/name in the list), OR explicit
+      # opt-in via pod annotation homelab/sandbox=gvisor — for chart-rendered
+      # workloads with no runtimeClassName values key (e.g. nextcloud's bundled
+      # bitnami redis). ALL safety gates below apply to both paths, and the
+      # opt-out annotation homelab/sandbox=runc still wins. Note: the binding's
+      # namespaceSelector must include a namespace for the annotation path to
+      # apply there (currently: nextcloud, radar, authentik).
       expression: >-
-        has(object.metadata.labels) &&
+        (
+        (has(object.metadata.labels) &&
         'app.kubernetes.io/name' in object.metadata.labels &&
-        object.metadata.labels['app.kubernetes.io/name'] in ['nextcloud', 'radar', 'authentik'] &&
+        object.metadata.labels['app.kubernetes.io/name'] in ['nextcloud', 'radar', 'authentik'])
+        ||
+        (has(object.metadata.annotations) &&
+        'homelab/sandbox' in object.metadata.annotations &&
+        object.metadata.annotations['homelab/sandbox'] == 'gvisor')
+        ) &&
         !has(object.spec.runtimeClassName) &&
         !(has(object.spec.hostNetwork) && object.spec.hostNetwork) &&
         !(has(object.spec.hostPID) && object.spec.hostPID) &&
