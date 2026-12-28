@@ -53,10 +53,14 @@ spec:
                 cd /tmp
                 wget -q "$URL" -O "$TGZ"
                 echo "$SHA  $TGZ" | sha256sum -c -
-                tar -xzf "$TGZ" -C /tmp macvlan static
-                install -m 0755 /tmp/macvlan /host-cni-bin/macvlan
-                install -m 0755 /tmp/static /host-cni-bin/static
-                rm -f /tmp/macvlan /tmp/static "$TGZ"
+                # Extract all (busybox tar cannot member-select: archive members
+                # carry a ./ prefix and busybox matches names exactly).
+                tar -xzf "$TGZ" -C /tmp
+                cp /tmp/macvlan /host-cni-bin/macvlan
+                chmod 0755 /host-cni-bin/macvlan
+                cp /tmp/static /host-cni-bin/static
+                chmod 0755 /host-cni-bin/static
+                rm -rf /tmp/macvlan /tmp/static "$TGZ"
                 echo "cni-plugins v1.10.0: macvlan + static installed"
               }
               install_binaries
