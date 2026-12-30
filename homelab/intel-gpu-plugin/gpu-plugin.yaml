@@ -80,3 +80,17 @@ spec:
             type: DirectoryOrCreate
       nodeSelector:
         kubernetes.io/arch: amd64
+      # k3s-nuc-3 excluded: its scheduler persistently refuses this pod's 40m CPU
+      # request ("Insufficient cpu") although `kubectl describe node` shows >800m
+      # of request headroom — an unexplained mismatch. The node's iGPU is not
+      # needed: Plex is pinned to k3s-nuc + k3s-nuc-4. Revisit if the mismatch is
+      # ever explained (then drop this exclusion and re-test registration there).
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                - k3s-nuc-3
