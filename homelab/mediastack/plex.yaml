@@ -35,10 +35,22 @@ spec:
       annotations:
         backup.velero.io/backup-volumes-excludes: media
     spec:
-      # Pin to NUC — Intel QuickSync is on this node
-      # Verify hostname with: kubectl get nodes --show-labels
-      nodeSelector:
-        kubernetes.io/hostname: k3s-nuc
+      # Pin to the two nodes whose iGPUs hardware-transcode modern codecs:
+      # k3s-nuc (i5-1135G7, Tiger Lake) and k3s-nuc-4 (i5-1240P, Alder Lake) —
+      # both do AV1 decode + HEVC 10-bit encode in hardware. The iGPU device
+      # itself is granted via the gpu.intel.com/i915 request below (intel-gpu-
+      # plugin); a plain hostPath mount of /dev/dri is denied by the device
+      # cgroup, which is why hardware transcoding never engaged before.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - k3s-nuc
+                      - k3s-nuc-4
 
       # Host networking gives Plex direct access to the LAN, which is required
       # for GDM multicast discovery to work (UDP 32410-32414).
@@ -56,8 +68,10 @@ spec:
           tolerationSeconds: 30
 
       securityContext:
-        # video (44) and render (993) groups — verified on k3s-nuc
-        supplementalGroups: [44, 993]
+        # video (44) plus the render-group gid of both pinned nodes:
+        # render=993 on k3s-nuc, render=991 on k3s-nuc-4 (also nuc-2/nuc-3).
+        # Gids with no group on the node are harmless.
+        supplementalGroups: [44, 993, 991]
 
       containers:
         - name: plex
@@ -95,9 +109,14 @@ spec:
               value: "Europe/Amsterdam"
             - name: VERSION
               value: "docker"
-            # Advertise the NUC's LAN IP so clients on the network can find it
+            # Advertise whichever pinned node the pod lands on (hostNetwork), so
+            # LAN clients always get the right IP after a reschedule.
+            - name: HOST_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
             - name: ADVERTISE_IP
-              value: "http://192.168.1.230:32400"
+              value: "http://$(HOST_IP):32400"
             - name: PLEX_CLAIM
               value: "claim-REPLACEME"
 
@@ -119,6 +138,9 @@ spec:
             limits:
               cpu: "4"
               memory: 4Gi
+              # Granted by intel-gpu-plugin; the kubelet device-cgroup grant is
+              # what actually opens /dev/dri inside this container.
+              gpu.intel.com/i915: 1
 
           livenessProbe:
             httpGet:
