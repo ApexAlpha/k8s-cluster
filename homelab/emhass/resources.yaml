@@ -77,7 +77,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: emhass
-          image: ghcr.io/davidusb-geek/emhass:v0.21.0@sha256:a5e9f1f11cd2fefce1e5f70d0e430acbcc26899cd1a98bed8470324934981e18
+          image: ghcr.io/davidusb-geek/emhass:v0.22.0@sha256:d2347342a249cb06bd05c91c3fb689c44b796cae6d2e423a80594310a18c5c00
           ports:
             - name: http
               containerPort: 5000
