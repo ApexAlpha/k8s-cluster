@@ -8,7 +8,7 @@ spec:
     spec:
       initContainers:
         - name: fix-run-permissions
-          image: lscr.io/linuxserver/qbittorrent:latest@sha256:9bcd82a33cb07a1e22b132f3cc68bb3ac999442da8bed17728d5cf1f4b3eb5af
+          image: lscr.io/linuxserver/qbittorrent:latest@sha256:868760f6cfd3c2c5ecb759ddf95767f054cd2d04a4bae5bc5968274b171c6754
           command: ["/bin/sh", "-c", "chown 1000:1000 /run"]
           securityContext:
             runAsNonRoot: false
